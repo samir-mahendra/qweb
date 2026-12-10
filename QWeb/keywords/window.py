@@ -62,6 +62,8 @@ def go_to(url: str, timeout: Union[int, float, str] = 0) -> None:  # pylint: dis
     driver = browser.get_current_browser()
     if driver is None:
         raise QWebDriverError("No browser open. Use OpenBrowser keyword to open browser first")
+    # before the load, so that the monitor counts the requests of this page's load
+    xhr.register_monitor_at_document_start()
     driver.get(url)
 
 

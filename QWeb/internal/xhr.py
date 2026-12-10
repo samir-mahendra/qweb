@@ -18,7 +18,7 @@ import time
 from robot.api import logger
 from selenium.common.exceptions import JavascriptException, WebDriverException
 from typing import Optional
-from QWeb.internal import javascript, util
+from QWeb.internal import browser, javascript, util
 from QWeb.internal.exceptions import QWebDriverError
 from QWeb.keywords import config
 
@@ -33,7 +33,51 @@ JS_STATUS_LITE = javascript.load_js("wait_status_lite.js")
 JS_IS_SPINNER_BUSY = javascript.load_js("spinner_busy.js")
 
 
+# The same monitor as a script the browser runs when a document starts. The monitor file
+# ends in a top-level `return`, so it is wrapped in a function.
+_DOC_START_SOURCE = "(function () {\n" + JS_INSTALL_MONITOR + "\n})();"
+# Browser sessions the document-start script has been registered in.
+_DOC_START_SESSIONS: set = set()
+
+
+def register_monitor_at_document_start() -> None:
+    """Have the browser install the request monitor when a document starts.
+
+    Installed by the first wait, the monitor never sees the requests a page sends
+    while it loads: the wait finds nothing pending and the keyword runs while the
+    page's data is still on its way. Chromium can run a script before any script
+    of the page (CDP `Page.addScriptToEvaluateOnNewDocument`), so there the monitor
+    is registered once per browser session, and from the next document on it counts
+    the page's requests from the first one.
+
+    Nothing changes where the command is not available (Firefox, Safari, a remote
+    driver) or fails: the monitor is installed by the first wait, as before. Only
+    the enhanced wait uses the monitor, so nothing is registered with
+    `WaitStrategy legacy`.
+    """
+    if str(config.get_config("WaitStrategy")).lower() != "enhanced":
+        return
+    try:
+        driver = browser.get_current_browser()
+    except QWebDriverError:
+        return
+    sid = getattr(driver, "session_id", None)
+    if sid is None or sid in _DOC_START_SESSIONS:
+        return
+    _DOC_START_SESSIONS.add(sid)
+    if not hasattr(driver, "execute_cdp_cmd"):
+        logger.debug("XHR monitor: no CDP in this browser, installing at the first wait")
+        return
+    command, params = "Page.addScriptToEvaluateOnNewDocument", {"source": _DOC_START_SOURCE}
+    try:
+        driver.execute_cdp_cmd(command, params)  # type: ignore[attr-defined]
+        logger.debug("XHR monitor: registered at document start")
+    except WebDriverException as e:
+        logger.debug(f"XHR monitor: not registered at document start: {e}")
+
+
 def setup_xhr_monitor() -> bool:
+    register_monitor_at_document_start()
     try:
         return javascript.execute_javascript(JS_INSTALL_MONITOR)
     except JavascriptException as e:

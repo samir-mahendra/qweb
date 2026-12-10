@@ -432,6 +432,8 @@ def open_browser(url: str,
     # user wants to continue with the existing browser session
     is_browser_reused = util.par2bool(util.get_rfw_variable_value("${BROWSER_REUSE}")) or False
     if not (is_browser_reused and b_lower == "chrome"):
+        # before the load, so that the monitor counts the requests of this page's load
+        xhr.register_monitor_at_document_start()
         driver.get(url)
     xhr.setup_xhr_monitor()
 
