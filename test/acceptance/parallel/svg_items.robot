@@ -23,6 +23,16 @@ A shape is found with its tag when ShadowDOM is on
     ClickItem               March    tag=rect    timeout=3
     VerifyText              March clicked    timeout=3
 
+A shape is found without its tag
+    SetConfig               ShadowDOM    False
+    ClickItem               March    timeout=3
+    VerifyText              March clicked    timeout=3
+
+A shape is found without its tag when ShadowDOM is on
+    SetConfig               ShadowDOM    True
+    ClickItem               February    timeout=3
+    VerifyText              February clicked    timeout=3
+
 A covered svg is clicked by script
     SetConfig               ShadowDOM    False
     ClickItem               Close    timeout=3

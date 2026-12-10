@@ -405,7 +405,9 @@ def _get_item_by_css(text: str, **kwargs) -> Optional[list[WebElement]]:
     if "partial_match" not in kwargs:
         kwargs["partial_match"] = True
     css = (
-        "a, span, img, li, h1, h2, h3, h4, h5, h6, div, svg, p, button, input"
+        "a, span, img, li, h1, h2, h3, h4, h5, h6, div, "
+        "svg, path, circle, rect, polygon, ellipse, line, polyline, g, "
+        "p, button, input"
         ':not([type="text"]):not([type="password"]):not([type="email"])'
     )
     # get_elements_by_attributes already handles going through frames

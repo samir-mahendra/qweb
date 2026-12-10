@@ -49,6 +49,10 @@ def test_an_svg_is_among_the_default_items(items):
     assert "DIV" in items["all"] and "BUTTON" in items["all"]
 
 
+def test_a_shape_is_among_the_default_items(items):
+    assert "path" in items["all"]
+
+
 def test_a_given_svg_tag_matches(items):
     assert items["svg"] == ["svg"]
     assert items["path"] == ["path"]
