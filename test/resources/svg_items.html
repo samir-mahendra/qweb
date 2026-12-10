@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- SVG elements as items (acceptance/parallel/svg_items.robot).
+     "Refresh" is an <svg> inside a shadow root. "Close" is an <svg> under a transparent element, so
+     the driver refuses the click and QWeb clicks by script. "March" is a <rect> of a small chart. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>SVG items</title>
+<style>
+  #box { position: relative; width: 40px; height: 40px; }
+  #cover { position: absolute; top: 0; left: 0; width: 40px; height: 40px; }
+</style>
+</head>
+<body>
+<p id="out">Nothing clicked</p>
+<div id="host"></div>
+<div id="box">
+  <svg id="close" aria-label="Close" width="40" height="40"><circle cx="20" cy="20" r="18"/></svg>
+  <div id="cover"></div>
+</div>
+<svg id="chart" width="120" height="60">
+  <rect aria-label="February" x="0" y="20" width="50" height="40"/>
+  <rect aria-label="March" x="60" y="0" width="50" height="60"/>
+</svg>
+<script>
+  function say(text) { document.getElementById('out').textContent = text; }
+  var root = document.getElementById('host').attachShadow({ mode: 'open' });
+  root.innerHTML = '<svg aria-label="Refresh" width="40" height="40"><circle cx="20" cy="20" r="18"/></svg>';
+  root.querySelector('svg').addEventListener('click', function () { say('Refresh clicked'); });
+  document.getElementById('close').addEventListener('click', function () { say('Close clicked'); });
+  document.querySelectorAll('rect').forEach(function (r) {
+    r.addEventListener('click', function () { say(r.getAttribute('aria-label') + ' clicked'); });
+  });
+</script>
+</body>
+</html>

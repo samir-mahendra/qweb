@@ -5,7 +5,8 @@ function find_item_elements_from_shadow_dom(tag) {
     var results = [];
     var supported_tags = tag === null ? ["A", "SPAN", "IMG", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "DIV", "SVG", "P", "BUTTON", "INPUT", "TEXTAREA"] : [tag.toUpperCase()];
     var elem = recursiveWalk(document.body, function(node) {
-        if (supported_tags.includes(node.tagName)) {
+        // tagName is upper case for an HTML element and lower case for an SVG one
+        if (node.tagName && supported_tags.includes(node.tagName.toUpperCase())) {
             results.push(node);
         }
     });

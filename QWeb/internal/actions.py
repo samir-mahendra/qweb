@@ -245,7 +245,12 @@ def mouse_move(x: float, y: float) -> None:
 
 
 def js_click(web_element: WebElement) -> None:
-    javascript.execute_javascript("arguments[0].click()", web_element)
+    # Only an HTML element has click(). An SVG element gets the click event itself.
+    js = """var el = arguments[0];
+            if (typeof el.click === 'function') { el.click(); }
+            else { el.dispatchEvent(
+                new MouseEvent('click', {bubbles: true, cancelable: true, view: window})); }"""
+    javascript.execute_javascript(js, web_element)
     logger.debug("Js click performed")
 
 
