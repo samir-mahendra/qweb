@@ -275,7 +275,9 @@ def all_frames(fn: Callable[..., Any]) -> Callable[..., Any]:
                 all_elements.extend(web_element)
 
             start = time.time()
-            timeout = CONFIG["FrameTimeout"]
+            # Seconds. The setting holds what stored it: the "10s" default, a time
+            # string from SetConfig, or the float the timeout decorator leaves.
+            timeout = float(timestr_to_secs(CONFIG["FrameTimeout"]))
             while time.time() < timeout + start:
                 frames = fc.check_frames(driver, **kwargs)
                 for frame in frames:
@@ -368,7 +370,9 @@ def all_frames(fn: Callable[..., Any]) -> Callable[..., Any]:
                 all_elements.extend(web_element)  # Accumulate elements if continuing search
 
             start = time.time()
-            timeout = CONFIG["FrameTimeout"]
+            # Seconds. The setting holds what stored it: the "10s" default, a time
+            # string from SetConfig, or the float the timeout decorator leaves.
+            timeout = float(timestr_to_secs(CONFIG["FrameTimeout"]))
             while time.time() < timeout + start:
                 frames = fc.check_frames(driver, **kwargs)
                 for count, frame in enumerate(frames):  # pylint: disable=W0612
