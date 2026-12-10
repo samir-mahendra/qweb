@@ -176,6 +176,26 @@ def close_window() -> None:
     driver = browser.get_current_browser()
     window_handles = window.get_window_handles()
     logger.info("Current browser has {} tabs".format(len(window_handles)))
+
+    # The current window may have closed itself, as a popup does after a choice is made
+    # in it. Then there is nothing left to close: closing one of the remaining windows
+    # would close a window the test still needs. Move to a window that is open.
+    try:
+        current_window: Optional[str] = window.get_current_window_handle()
+    except NoSuchWindowException:
+        current_window = None
+    if current_window not in window_handles:
+        if util.is_safari() and current_window in open_windows:
+            open_windows.remove(current_window)
+        if window_handles:
+            window.switch_to_window(window_handles[-1])
+            logger.info(
+                "Current window was already closed, changed context to tab with url {}".format(
+                    window.get_url()
+                )
+            )
+        return
+
     if len(window_handles) == 1:
         logger.info("Only one tab, handle closing without changing context")
         if util.is_safari():
@@ -184,7 +204,6 @@ def close_window() -> None:
         driver.close()
     else:
         logger.info("Multiple tabs open, can change window context to another one")
-        current_window = window.get_current_window_handle()
         current_index = window_handles.index(current_window)
         logger.info("Current index {}".format(current_index))
         if util.is_safari():
