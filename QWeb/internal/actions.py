@@ -28,11 +28,13 @@ Coding rules:
 from __future__ import annotations
 
 import fnmatch
+import re
 import time
 from typing import Any, Optional, Union
 
 from robot.api import logger
 from selenium.common.exceptions import (
+    ElementClickInterceptedException,
     ElementNotInteractableException,
     JavascriptException,
     MoveTargetOutOfBoundsException,
@@ -266,12 +268,31 @@ def double_click(web_element: WebElement) -> None:
     logger.debug("element double-clicked")
 
 
+_COVERING_ELEMENT = re.compile(r"Other element would receive the click:\s*(<[^\n]*)")
+
+
+def _covering_element(e: WebDriverException) -> str:
+    """The element the driver says would receive the click, as its opening tag."""
+    m = _COVERING_ELEMENT.search(str(getattr(e, "msg", None) or e))
+    if not m:
+        return "another element"
+    tag = m.group(1).strip()
+    return tag[: tag.index(">") + 1] if ">" in tag[:200] else tag[:200]
+
+
 def wd_click(web_element: WebElement, **kwargs: Any) -> None:
     try:
         web_element.click()
     except WebDriverException as e:
         logger.debug(str(e))
         js_click_on_failure = util.par2bool(kwargs.get("js_click", True))
+        if isinstance(e, ElementClickInterceptedException):
+            # The script click below has no coordinates: it reaches the target even
+            # when the user could not, so say what was in the way.
+            logger.warn(
+                f"Click intercepted: {_covering_element(e)} would receive it, not the target. "
+                + ("Using a script click instead." if js_click_on_failure else "No click was made.")
+            )
         if js_click_on_failure:
             js_click(web_element)
 
