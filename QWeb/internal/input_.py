@@ -19,9 +19,9 @@ from typing import Optional, Union
 from selenium.webdriver.remote.webelement import WebElement
 
 from robot.api import logger
-from QWeb.internal.exceptions import QWebElementNotFoundError, QWebInstanceDoesNotExistError
+from QWeb.internal.exceptions import QWebElementNotFoundError
 from QWeb.internal import element, text, frame, javascript, util
-from QWeb.internal.table import Table
+from QWeb.internal.table import Table, resolve_cell
 from QWeb.internal.config_defaults import CONFIG
 from QWeb.internal.locator import is_css_locator
 
@@ -121,10 +121,7 @@ def get_input_elements_from_all_documents(
     )
     kwargs["css"] = kwargs.get("css", css)
     if not is_xpath_or_css_locator(locator) and Table.is_table_coordinates(locator):
-        table = Table.ACTIVE_TABLE.update_table()
-        if table is None:
-            raise QWebInstanceDoesNotExistError("Table has not been defined with UseTable keyword")
-        locator_element = table.get_table_cell(locator, anchor)
+        locator_element = resolve_cell(locator, anchor, **kwargs)
         input_elements = element.get_element_from_childnodes(
             locator_element, kwargs["css"], dom_traversing=False
         )

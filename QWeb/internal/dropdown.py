@@ -22,7 +22,7 @@ from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.ui import Select
 from QWeb.internal.exceptions import QWebElementNotFoundError, QWebInstanceDoesNotExistError
 from QWeb.internal import text, element, javascript, util
-from QWeb.internal.table import Table
+from QWeb.internal.table import Table, resolve_cell
 from QWeb.internal.config_defaults import CONFIG
 from QWeb.internal.input_ import is_xpath_or_css_locator
 
@@ -102,10 +102,7 @@ def get_dd_elements_from_all_documents(
     if not css_selector or is_xpath_or_css_locator(locator):
         select = get_dropdown_element_by_locator(locator, anchor)
     elif Table.is_table_coordinates(locator):
-        table = Table.ACTIVE_TABLE.update_table()
-        if table is None:
-            raise QWebInstanceDoesNotExistError("Table has not been defined with UseTable keyword")
-        web_element = table.get_table_cell(locator, anchor)
+        web_element = resolve_cell(locator, anchor, **kwargs)
         select = element.get_element_from_childnodes(web_element, "select", dom_traversing=False)[
             int(index)
         ]

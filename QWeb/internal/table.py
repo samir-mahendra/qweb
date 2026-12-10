@@ -23,7 +23,11 @@ from robot.api import logger
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.common.by import By
 from selenium.common.exceptions import StaleElementReferenceException, NoSuchElementException
-from QWeb.internal.exceptions import QWebElementNotFoundError, QWebValueError
+from QWeb.internal.exceptions import (
+    QWebElementNotFoundError,
+    QWebInstanceDoesNotExistError,
+    QWebValueError,
+)
 from QWeb.internal import element, text, javascript, frame, util
 from QWeb.internal.config_defaults import CONFIG
 
@@ -414,3 +418,17 @@ class Table:
         ]
 
         return column_texts
+
+
+def resolve_cell(coordinates: str, anchor: str = "1", **kwargs) -> WebElement:
+    """The cell that table coordinates name, in the table set with UseTable.
+
+    The one copy of the coordinate branch of TypeText, ClickCheckbox and DropDown.
+    `partial_match` reaches the lookup, as it does in ClickCell: it decides whether
+    `c?Header` is the header with exactly that text or the first one containing it.
+    """
+    if not isinstance(Table.ACTIVE_TABLE, Table):
+        raise QWebInstanceDoesNotExistError("Table has not been defined with UseTable keyword")
+    table = Table.ACTIVE_TABLE.update_table()
+    partial_match = kwargs.get("partial_match", CONFIG["PartialMatch"])
+    return table.get_table_cell(coordinates, anchor, partial_match=partial_match)
