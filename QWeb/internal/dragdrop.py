@@ -69,10 +69,13 @@ def get_draggable_element(
 
 
 def _find_matches(web_elements: list[WebElement], text: str) -> Optional[list[WebElement]]:
-    matches = []
-    for elem in web_elements:
-        if elem.text and text in elem.text:
-            matches.append(elem)
-    if matches:
-        return matches
+    # An element whose whole text is the locator wins over one that only contains it:
+    # "Owner" must not take "Owner Alias" because that one comes first.
+    wanted = " ".join(text.split())
+    exact = [e for e in web_elements if e.text and " ".join(e.text.split()) == wanted]
+    if exact:
+        return exact
+    partial = [e for e in web_elements if e.text and text in e.text]
+    if partial:
+        return partial
     return None

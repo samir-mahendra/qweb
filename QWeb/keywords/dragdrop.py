@@ -122,7 +122,8 @@ def drag_drop(
     pyautogui.FAILSAFE = False
     draggable = dragdrop.get_draggable_element(locator, index, anchor)
     if target_locator.startswith("xpath=") or target_locator.startswith("//"):
-        target_elem = element.get_unique_element_by_xpath(target_locator, index=int(index - 1))
+        # index counts the draggable elements, not the matches of the target xpath
+        target_elem = element.get_unique_element_by_xpath(target_locator, index=0)
     else:
         target_elem = internal_text.get_text_using_anchor(target_locator, target_anchor)
     x, y = _get_coordinates(draggable)
