@@ -1,5 +1,5 @@
 // JS_INSTALL_MONITOR
-// Installs network/DOM activity monitors into the page (fetch, XHR, MutationObserver).
+// Installs network/DOM activity monitors into the page (fetch, XHR, MutationObserver, pointer actions).
 // Always returns true on success (even if some patches are skipped).
 // The optional `debug` flag (default: false) is used only for troubleshooting.
 // ...full code below...
@@ -26,6 +26,7 @@ return (function (debug = false) {
 						? p.finally(dec)
 						: p.then(function(r){ dec(); return r; }, function(e){ dec(); throw e; });
 					window.__xhrMon.pending++;
+					window.__xhrMon.lastReqStartTs = performance.now();
 				} catch(e) {
 					if (debug) console.error("XHR monitor: error in fetch", e);
 				}
@@ -79,6 +80,7 @@ return (function (debug = false) {
 						try {
 							this.__xhrSent = true;
 							window.__xhrMon.pending++;
+							window.__xhrMon.lastReqStartTs = performance.now();
 							if (debug) {
 								console.log("XHR monitor: waiting for request, pending count:", window.__xhrMon.pending);
 							}
@@ -127,6 +129,21 @@ return (function (debug = false) {
 			window.__xhrMon.observerStarted = true;
 		}
 	} catch(e){if (debug) console.warn("XHR monitor: observer setup failed", e);}
+
+	// A pointer action starts the DOM-quiet window (lastMutationTs), so the wait of the next keyword
+	// does not call the page quiet before the action has had any effect. lastPointerTs against
+	// lastReqStartTs tells that wait whether a request has started since the action.
+	try {
+		if (!window.__xhrMon.pointerListening && typeof window.addEventListener === "function") {
+			const stamp = function() {
+				try { window.__xhrMon.lastMutationTs = window.__xhrMon.lastPointerTs = performance.now(); } catch(e) {}
+			};
+			["pointerdown", "mousedown", "click"].forEach(function(type) {
+				window.addEventListener(type, stamp, true);
+			});
+			window.__xhrMon.pointerListening = true;
+		}
+	} catch(e){if (debug) console.warn("XHR monitor: pointer listener setup failed", e);}
 
 	if (debug) console.log("XHR monitor: setup complete");
 	return true;

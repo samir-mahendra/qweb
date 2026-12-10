@@ -88,6 +88,8 @@ def wait_xhr(timeout: float = 15.0,
              skip_network: bool = False) -> None:
     """
     Order: readyState -> network idle -> spinner gone -> DOM quiet (bounded).
+    While waiting for DOM quiet after a click that no request has followed yet, a
+    request that starts sends the wait back to the network idle check.
     If skip_network is True, network idle check is skipped (for XHRTimeout='none').
     - `quiet_ms`: quiet window needed to call DOM "settled". This will come from
        config value `RenderWait`.
@@ -144,11 +146,22 @@ def wait_xhr(timeout: float = 15.0,
         logger.debug(f"wait_xhr: waiting for DOM quiet ({quiet_ms}ms window; "
                      f"capped {dom_quiet_cap_ms}ms)")
         dom_phase_start = time.time()
+        # A click that no request has followed yet may still have its request coming: a page
+        # often sends it a moment after the click. If one starts now, wait for it.
+        watch_network = not skip_network and bool(st.get("clickUnanswered"))
+        back_to_network = False
         while (time.time() - dom_phase_start) * 1000.0 < dom_quiet_cap_ms:
             st2 = get_light_status(quiet_ms=quiet_ms)
+            if watch_network and st2 and not st2.get("networkIdle"):
+                logger.debug("wait_xhr: a request started after the click, back to network idle")
+                back_to_network = True
+                break
             if st2 and st2.get("domQuiet"):
                 return
             time.sleep(poll_interval)
+        if back_to_network:
+            time.sleep(poll_interval)
+            continue
 
         # Cap reached; accept minor DOM churn and proceed
         logger.debug("wait_xhr: DOM quiet cap reached, proceeding")

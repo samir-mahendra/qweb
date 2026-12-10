@@ -14,6 +14,13 @@ return (function (quietMs) {
 		last    = (window.__xhrMon && window.__xhrMon.lastMutationTs) ? window.__xhrMon.lastMutationTs : last;
 	} catch(e){}
 
+	// A pointer action that no request has followed yet: its request may still be about to start.
+	var clickUnanswered = false;
+	try {
+		var m = window.__xhrMon;
+		clickUnanswered = !!(m && m.lastPointerTs && m.lastPointerTs > (m.lastReqStartTs || 0));
+	} catch(e){}
+
 	var now = performance.now();
 	var domQuiet = (now - last) >= (quietMs || 400);
 	var networkIdle = (pending === 0) && (jqActive === null || jqActive === 0);
@@ -25,6 +32,7 @@ return (function (quietMs) {
 		networkIdle: networkIdle,
 		domQuiet: domQuiet,
 		pending: pending,
-		jqActive: jqActive
+		jqActive: jqActive,
+		clickUnanswered: clickUnanswered
 	};
 })(arguments[0]);

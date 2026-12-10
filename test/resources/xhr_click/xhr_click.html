@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- A page that sends a click's request a moment after the click (acceptance/serial/xhr_click.robot).
+     "Open list B" closes its menu at once, asks for the list 150 ms later, and draws list B when the
+     answer arrives a second after that. Both lists have a "New" button. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>A request a moment after the click</title>
+</head>
+<body>
+<div id="menu"><button id="open">Open list B</button></div>
+<button id="nothing">Nothing</button>
+<h1 id="title">List A</h1>
+<div id="view"></div>
+<p id="out">Nothing opened</p>
+<script>
+  function draw(name) {
+    document.getElementById('title').textContent = name;
+    document.getElementById('view').innerHTML = '<button id="new">New</button>';
+    document.getElementById('new').onclick = function () {
+      document.getElementById('out').textContent = 'New opened from ' + name;
+    };
+  }
+  draw('List A');
+  document.getElementById('open').onclick = function () {
+    document.getElementById('menu').innerHTML = '';              // the menu closes at once
+    setTimeout(function () {                                     // the request goes out a moment later
+      var x = new XMLHttpRequest();
+      x.open('GET', '/list');
+      x.onload = function () { draw(x.responseText); };
+      x.send();
+    }, 150);
+  };
+</script>
+</body>
+</html>
