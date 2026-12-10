@@ -55,11 +55,17 @@ def use_frame(locator: str) -> None:
     frame.wait_page_loaded()
     try:
         index = int(locator) - 1
-        webelement = javascript.execute_javascript(
-            'document.querySelectorAll("iframe, frame")[{}]'.format(index)
-        )
     except ValueError:
         webelement = element.get_unique_element_by_xpath(locator)
+    else:
+        frames = javascript.execute_javascript(
+            'return Array.from(document.querySelectorAll("iframe, frame"))'
+        )
+        if not 0 <= index < len(frames):
+            raise NoSuchFrameException(
+                "No frame at index {0} ({1} frame(s) on the page)".format(locator, len(frames))
+            )
+        webelement = frames[index]
     driver = browser.get_current_browser()
     try:
         driver.switch_to.frame(webelement)
