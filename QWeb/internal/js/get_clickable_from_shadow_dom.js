@@ -13,7 +13,8 @@ function find_clickable_from_shadow_dom(text, partial) {
                (node.getAttribute('role')=='button') ||
                (clickable_types.includes(node.getAttribute('type')))) {
                 var nodetext;
-                if (node.tagName.toLowerCase() == "input" && node.type("radio")) {
+                // the value for an input, as in get_clickable.js
+                if (node.tagName.toLowerCase() == "input") {
                     nodetext = node.value;
                 } else {
                     nodetext = node.innerText;

@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- For the search for clickable elements (acceptance/parallel/clickable_guards.robot).
+     "Save" is both a plain text and a button, and "Send" is both a plain text and an
+     <input type="submit">, whose text is its value: the button and the input are the ones to click.
+     The icon is an SVG <use> with href, an element the search selects and that has no innerText. -->
+<html>
+<head><meta charset="utf-8"><title>Clickable elements</title></head>
+<body>
+<svg width="0" height="0"><symbol id="dot" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></symbol></svg>
+<p>Save</p>
+<svg width="16" height="16"><use href="#dot"/></svg>
+<button onclick="document.getElementById('out').textContent = 'Save button clicked'">Save</button>
+<p>Send</p>
+<input type="submit" value="Send" onclick="document.getElementById('out').textContent = 'Send clicked'">
+<p id="out">Nothing clicked</p>
+</body>
+</html>

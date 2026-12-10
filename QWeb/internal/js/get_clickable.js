@@ -13,6 +13,10 @@ function getClickable(locator) {
         } else {
             text = elems[i].innerText;
         }
+        if (text == null) {
+            // an SVG element with href (<use>, <a>) has no innerText
+            continue;
+        }
         if (text.trim() === locator) {
             full.push(elems[i]);
         } else if (text.trim().toLowerCase() === locator.toLowerCase()) {
