@@ -61,6 +61,11 @@ class InputHandler:
             )
         self._input_method = input_method
 
+    # No focus event: see the comment on the script clear in write().
+    _INPUT_EVENT_JS = (
+        "arguments[0].dispatchEvent(new InputEvent('input', {bubbles: true, composed: true}));"
+    )
+
     def write(self, input_element: WebElement, input_text: str, **kwargs) -> None:
         """Writes the given text using configured writer."""
         write = self._get_writer()
@@ -70,10 +75,18 @@ class InputHandler:
         clear_key = self.check_key(kwargs.get("clear_key", self.clear_key))
         shadow_dom = kwargs.get("shadow_dom", False)
         if not clear_key:
+            # The clear announces itself with an input event. A component that
+            # keeps its own copy of the value updates it from that event. After
+            # a silent write the copy still holds the old value, the component
+            # puts it back, and the typed text lands after it.
             if self.is_editable_text_element(input_element):
-                javascript.execute_javascript('arguments[0].innerText=""', input_element)
+                javascript.execute_javascript(
+                    'arguments[0].innerText=""; ' + self._INPUT_EVENT_JS, input_element
+                )
             else:
-                javascript.execute_javascript('arguments[0].value = ""', input_element)
+                javascript.execute_javascript(
+                    'arguments[0].value = ""; ' + self._INPUT_EVENT_JS, input_element
+                )
         else:
             input_element.send_keys(*[key for key in clear_key if key is not None])
         try:
