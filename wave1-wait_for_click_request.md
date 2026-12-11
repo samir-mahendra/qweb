@@ -36,7 +36,7 @@ first, or the framework batches the call. On such a page:
 3. The DOM-quiet step ends on its own clock, with the request now in flight.
 4. The keyword runs on the view that is about to be replaced.
 
-The case I met is the list view of ServiceNow's Agent Workspace. The list request starts about 150 ms
+The case I met is the list view of ServiceNow's Agent Workspace. The list request starts 115 to 140 ms
 after the click on a menu entry, while the menu is still closing. The next `ClickText` then clicked a
 button of the old list. It showed on a browser that had just started, where the page is slower. With the
 three branches of this wave together, the keyword met the new list 6 times out of 6 on such a browser.
