@@ -64,6 +64,12 @@ class InputHandler:
     def write(self, input_element: WebElement, input_text: str, **kwargs) -> None:
         """Writes the given text using configured writer."""
         write = self._get_writer()
+        # A range input has no text to clear or to type: the script clear below
+        # sets it to its middle and digit keys do nothing. Its value is set
+        # directly, with the events of a drag. No clear, no keys, no line break.
+        if javascript.execute_javascript(self._IS_RANGE_JS, input_element):
+            self._write_range(input_element, input_text)
+            return
         # By clearing the input field with Javascript,
         # we avoid triggering focus events right after
         # clear and trigger them only on send_keys call.
@@ -126,6 +132,35 @@ class InputHandler:
             raise QWebEnvironmentError("Running in headless environment. Pynput is unavailable.")
         keyboard = Controller()
         keyboard.type(input_text)
+
+    _IS_RANGE_JS = (
+        "var el = arguments[0];"
+        "return !!(el && el.tagName && el.tagName.toLowerCase() === 'input'"
+        " && (el.getAttribute('type') || '').toLowerCase() === 'range');"
+    )
+    # The browser keeps the value inside min and max and on a step. input and
+    # then change (bubbling, composed) are what a drag fires. Returns the value
+    # the element took.
+    _SET_RANGE_JS = (
+        "var el = arguments[0];"
+        "try { el.focus(); } catch (e) {}"
+        "el.value = arguments[1];"
+        "el.dispatchEvent(new Event('input', {bubbles: true, composed: true}));"
+        "el.dispatchEvent(new Event('change', {bubbles: true, composed: true}));"
+        "return el.value;"
+    )
+
+    @classmethod
+    def _write_range(cls, input_element: WebElement, input_text: str) -> None:
+        """Sets an input of type range to input_text, which must be a number."""
+        text = str(input_text).strip()
+        try:
+            float(text)
+        except ValueError as e:
+            raise QWebValueError(f"A range input takes a number, got {input_text!r}") from e
+        landed = javascript.execute_javascript(cls._SET_RANGE_JS, input_element, text)
+        if landed is not None and str(landed) != text:
+            logger.warn(f"Range input took {landed!r} for {text!r} (check min, max and step)")
 
     @staticmethod
     def is_editable_text_element(input_element: WebElement) -> bool:
