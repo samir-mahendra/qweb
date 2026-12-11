@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- A page that sends a click's request a moment after the click (acceptance/serial/xhr_click.robot).
      "Open list B" closes its menu at once, asks for the list 150 ms later, and draws list B when the
-     answer arrives a second after that. Both lists have a "New" button. -->
+     answer arrives a second after that. Both lists have a "New" button. The "Note" field is for
+     the focus click of a typing keyword. -->
 <html>
 <head>
 <meta charset="utf-8">
@@ -13,6 +14,7 @@
 <h1 id="title">List A</h1>
 <div id="view"></div>
 <p id="out">Nothing opened</p>
+<p><label for="note">Note</label> <input id="note" type="text"></p>
 <script>
   function draw(name) {
     document.getElementById('title').textContent = name;

@@ -29,6 +29,25 @@ A click that asks for nothing costs the next keyword little
     ${took}=                Evaluate    round(time.time() - ${start}, 2)
     Should Be True          ${took} < 1.5    a click that asks for nothing, then a verify, took ${took}s
 
+The click that focuses a field for typing starts no wait
+    [Teardown]              SetConfig    ClickToFocus    False
+    SetConfig               ClickToFocus    True
+    TypeText                Note    one
+    ExecuteJavascript       return window.__xhrMon.lastPointerTs > 0 && window.__xhrMon.focusClickTs === window.__xhrMon.lastPointerTs    $FOCUS_ONLY
+    Should Be True          ${FOCUS_ONLY}    the focus click of TypeText still counts as an action
+    ${start}=               Evaluate    time.time()
+    TypeText                Note    two
+    TypeText                Note    three
+    TypeText                Note    four
+    ${took}=                Evaluate    round(time.time() - ${start}, 2)
+    Should Be True          ${took} < 0.6    three typing keywords, each after a focus click, took ${took}s
+    VerifyInputValue        Note    four
+
+A click on the same field is still an action
+    ClickText               Note
+    ExecuteJavascript       return window.__xhrMon.focusClickTs !== window.__xhrMon.lastPointerTs    $COUNTS
+    Should Be True          ${COUNTS}    a click keyword on a field was taken for a focus click
+
 *** Keywords ***
 Start Flask Server And Open Browser
     ${handle}=    Start Process    flask    --app    xhr_click_app.py    run    --port    ${PORT}

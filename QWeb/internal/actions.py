@@ -45,7 +45,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.select import Select
 
-from QWeb.internal import browser, checkbox, decorators, javascript, util
+from QWeb.internal import browser, checkbox, decorators, javascript, util, xhr
 from QWeb.internal import text as internal_text
 from QWeb.internal.config_defaults import CONFIG
 from QWeb.internal.exceptions import (
@@ -69,6 +69,7 @@ def write(
     click = util.par2bool(kwargs.get("click", CONFIG["ClickToFocus"]))
     if click:
         wd_click(input_element)
+        xhr.focus_click_is_no_action()
     if _ends_with_line_break(input_text):
         # input_text might be set to None from _remove_ending_line_break(input_text)
         input_text, key = _remove_ending_line_break(  # type: ignore[assignment]

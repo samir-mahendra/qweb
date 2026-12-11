@@ -130,13 +130,13 @@ return (function (debug = false) {
 		}
 	} catch(e){if (debug) console.warn("XHR monitor: observer setup failed", e);}
 
-	// A pointer action starts the DOM-quiet window (lastMutationTs), so the wait of the next keyword
-	// does not call the page quiet before the action has had any effect. lastPointerTs against
-	// lastReqStartTs tells that wait whether a request has started since the action.
+	// A pointer action is stamped (lastPointerTs). The status script starts the DOM-quiet window at it,
+	// so the wait of the next keyword does not call the page quiet before the action has had any
+	// effect, and compares it with lastReqStartTs to tell whether a request has started since.
 	try {
 		if (!window.__xhrMon.pointerListening && typeof window.addEventListener === "function") {
 			const stamp = function() {
-				try { window.__xhrMon.lastMutationTs = window.__xhrMon.lastPointerTs = performance.now(); } catch(e) {}
+				try { window.__xhrMon.lastPointerTs = performance.now(); } catch(e) {}
 			};
 			["pointerdown", "mousedown", "click"].forEach(function(type) {
 				window.addEventListener(type, stamp, true);

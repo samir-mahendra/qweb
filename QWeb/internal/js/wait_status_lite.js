@@ -14,11 +14,15 @@ return (function (quietMs) {
 		last    = (window.__xhrMon && window.__xhrMon.lastMutationTs) ? window.__xhrMon.lastMutationTs : last;
 	} catch(e){}
 
-	// A pointer action that no request has followed yet: its request may still be about to start.
+	// A pointer action starts the DOM-quiet window, and while no request has followed it, its request
+	// may still be about to start. The click that only focused a field for a typing keyword is not
+	// such an action (focusClickTs, set by xhr.focus_click_is_no_action).
 	var clickUnanswered = false;
 	try {
 		var m = window.__xhrMon;
-		clickUnanswered = !!(m && m.lastPointerTs && m.lastPointerTs > (m.lastReqStartTs || 0));
+		var pointer = (m && m.lastPointerTs && m.lastPointerTs !== m.focusClickTs) ? m.lastPointerTs : 0;
+		if (pointer && pointer > last) last = pointer;
+		clickUnanswered = pointer > 0 && pointer > (m.lastReqStartTs || 0);
 	} catch(e){}
 
 	var now = performance.now();

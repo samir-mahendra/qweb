@@ -29,6 +29,9 @@ JS_INSTALL_MONITOR = javascript.load_js("install_monitor.js")
 # Lightweight status
 JS_STATUS_LITE = javascript.load_js("wait_status_lite.js")
 
+# Marks the last pointer action as the focus click of a typing keyword
+JS_FOCUS_CLICK = javascript.load_js("focus_click.js")
+
 # Separate spinner probe (selectors configurable)
 JS_IS_SPINNER_BUSY = javascript.load_js("spinner_busy.js")
 
@@ -39,6 +42,18 @@ def setup_xhr_monitor() -> bool:
     except JavascriptException as e:
         logger.debug(f"setup_xhr_monitor failed: {e}")
         raise QWebDriverError(e)  # pylint: disable=W0707
+
+
+def focus_click_is_no_action() -> None:
+    """Tell the monitor that the last click only focused a field for a typing keyword.
+
+    The wait of the next keyword then does not start its DOM-quiet window at that click
+    and does not look for a request of it. A click the page answers with a change or a
+    request is still waited for through the mutation observer and the request count."""
+    try:
+        javascript.execute_javascript(JS_FOCUS_CLICK)
+    except WebDriverException as e:
+        logger.debug(f"focus_click_is_no_action failed: {e}")
 
 
 def get_light_status(quiet_ms: int = 400) -> Optional[dict]:

@@ -4,10 +4,13 @@
 What is locked:
 
 - install_monitor.js: pointerdown, mousedown and click (capture phase) stamp
-  lastMutationTs and lastPointerTs; every counted request stamps lastReqStartTs
-  when it starts; a second install adds no second listener;
-- wait_status_lite.js: clickUnanswered is true while the last pointer action is
-  later than the last request start;
+  lastPointerTs; every counted request stamps lastReqStartTs when it starts; a
+  second install adds no second listener;
+- wait_status_lite.js: the DOM-quiet window starts at the last pointer action,
+  and clickUnanswered is true while that action is later than the last request
+  start. A pointer action marked as a focus click (focusClickTs) does neither;
+- actions.write: the click that focuses the field (ClickToFocus, click=True) is
+  marked as a focus click;
 - xhr.wait_xhr: with clickUnanswered at the start of its DOM-quiet phase, a
   request that starts during that phase sends the wait back to the network
   check. With no click waiting for a request, or with the network check
@@ -23,7 +26,9 @@ from unittest.mock import patch
 
 import pytest
 
-from QWeb.internal import javascript, xhr
+from selenium.common.exceptions import WebDriverException
+
+from QWeb.internal import actions, javascript, xhr
 
 NODE = shutil.which("node")
 
@@ -158,7 +163,7 @@ const mon = () => window.__xhrMon;
   for (const t of out.listeners) {
     mon().lastMutationTs = 0; mon().lastPointerTs = 0;
     listeners[t][0].fn({ type: t });
-    out.stamps[t] = mon().lastMutationTs > 0 && mon().lastPointerTs > 0;
+    out.stamps[t] = mon().lastPointerTs > 0 && mon().lastMutationTs === 0;
   }
 
   install.call(null);
@@ -194,7 +199,7 @@ def test_only_pointer_actions_are_listened_to_in_the_capture_phase(monitor):
     assert monitor["capture"] is True
 
 
-def test_a_pointer_action_starts_the_quiet_window_and_is_stamped(monitor):
+def test_a_pointer_action_is_stamped_and_is_no_mutation(monitor):
     assert monitor["stamps"] == {"click": True, "mousedown": True, "pointerdown": True}
 
 
@@ -216,6 +221,20 @@ window.__xhrMon.lastReqStartTs = 300;
 out.requestAfterClick = status.call(null, 200).clickUnanswered;
 delete window.__xhrMon.lastReqStartTs;
 out.clickAndNoRequestEver = status.call(null, 200).clickUnanswered;
+
+// The DOM-quiet window: the last mutation is long ago, the click is now.
+const pick = (s) => ({ domQuiet: s.domQuiet, clickUnanswered: s.clickUnanswered });
+window.__xhrMon = { pending: 0, lastMutationTs: -100000 };
+out.quietPage = pick(status.call(null, 200));
+window.__xhrMon.lastPointerTs = performance.now();
+out.afterClick = pick(status.call(null, 200));
+window.__xhrMon.focusClickTs = window.__xhrMon.lastPointerTs;
+out.afterFocusClick = pick(status.call(null, 200));
+window.__xhrMon.lastPointerTs = performance.now() + 1;
+out.afterTheNextClick = pick(status.call(null, 200));
+window.__xhrMon.focusClickTs = window.__xhrMon.lastPointerTs;
+window.__xhrMon.lastMutationTs = performance.now();
+out.focusClickThatChangedThePage = pick(status.call(null, 200));
 console.log(JSON.stringify(out));
 """
 
@@ -224,5 +243,57 @@ def test_the_status_reports_a_click_no_request_has_followed(tmp_path):
     got = _node(tmp_path, "status.js",
                 "const STATUS_SRC = " + json.dumps(javascript.load_js("wait_status_lite.js")) + ";\n",
                 _STATUS)
-    assert got == {"noMonitor": False, "noClick": False, "clickAfterRequest": True,
-                   "requestAfterClick": False, "clickAndNoRequestEver": True}
+    assert {k: got[k] for k in ("noMonitor", "noClick", "clickAfterRequest", "requestAfterClick",
+                                "clickAndNoRequestEver")} == {
+        "noMonitor": False, "noClick": False, "clickAfterRequest": True,
+        "requestAfterClick": False, "clickAndNoRequestEver": True}
+
+
+@pytest.fixture(scope="module")
+def window_status(tmp_path_factory):
+    return _node(tmp_path_factory.mktemp("status"), "status.js",
+                 "const STATUS_SRC = " + json.dumps(javascript.load_js("wait_status_lite.js")) + ";\n",
+                 _STATUS)
+
+
+def test_a_click_starts_the_quiet_window(window_status):
+    assert window_status["quietPage"] == {"domQuiet": True, "clickUnanswered": False}
+    assert window_status["afterClick"] == {"domQuiet": False, "clickUnanswered": True}
+
+
+def test_a_focus_click_starts_no_window_and_the_next_click_does(window_status):
+    assert window_status["afterFocusClick"] == {"domQuiet": True, "clickUnanswered": False}
+    assert window_status["afterTheNextClick"] == {"domQuiet": False, "clickUnanswered": True}
+
+
+def test_a_focus_click_that_changed_the_page_is_still_waited_for(window_status):
+    assert window_status["focusClickThatChangedThePage"] == {"domQuiet": False,
+                                                             "clickUnanswered": False}
+
+
+def _write(click):
+    calls = []
+    with patch.object(actions, "wd_click", side_effect=lambda el: calls.append("click")), \
+            patch.object(actions.xhr, "focus_click_is_no_action",
+                         side_effect=lambda: calls.append("mark")), \
+            patch.object(actions.input_handler, "write",
+                         side_effect=lambda *a, **k: calls.append("type")):
+        actions.write.__wrapped__("element", "text", timeout=1, click=click)
+    return calls
+
+
+def test_the_focus_click_of_a_typing_keyword_is_marked_before_it_types():
+    assert _write(True)[:3] == ["click", "mark", "type"]
+
+
+def test_typing_without_the_focus_click_marks_nothing():
+    assert _write(False)[:1] == ["type"]
+
+
+def test_marking_runs_one_script_and_a_driver_error_does_not_fail_the_keyword():
+    with patch.object(xhr.javascript, "execute_javascript") as run:
+        xhr.focus_click_is_no_action()
+    run.assert_called_once_with(xhr.JS_FOCUS_CLICK)
+    with patch.object(xhr.javascript, "execute_javascript",
+                      side_effect=WebDriverException("no window")):
+        xhr.focus_click_is_no_action()
