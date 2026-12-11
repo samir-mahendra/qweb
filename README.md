@@ -9,7 +9,7 @@ not like, and open only those.
 ## How to read this
 
 - **Each change is its own branch**, cut from `master`. It holds the code change and its tests, nothing else.
-- **Each branch has a page here**, named after the branch. The page has the same sections as a pull request would: what, why, what does not change, how to reproduce, tests.
+- **Each branch has a page here**, named after the branch. The branch name in the tables below links to it. The page has the same sections as a pull request would: what, why, what does not change, how to reproduce, tests.
 - **Each branch has a test page that needs no outside site.** Its robot file fails on `master` and passes on the branch. The page gives both counts. Two of the wait branches need a request that takes time, so their test page comes with a small Flask app and carries the `FLASK` tag, like `serial/xhr.robot`.
 - **A few branches build on another one.** The table says so in "Needs".
 - **"Item" is the number among your 22 review items**, the numbering my letter of 24 November and your answer to it use. An empty cell means the change was not among them.
@@ -30,9 +30,9 @@ setting and no fixed delay.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
-| 4 | `monitor_sync_xhr_pending` | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
-| 4 | `monitor_at_document_start` | On Chromium the request monitor is installed when a document starts, so the requests a page sends while it loads are counted. Today it is installed at the first wait and never sees them. | `monitor_sync_xhr_pending` |
-| 4 | `wait_for_click_request` | A click starts the DOM-quiet window. If the request that click asked for starts during that window, the wait goes back to the network check. Today the DOM-quiet step never looks at the network again. | |
+| 4 | [`monitor_sync_xhr_pending`](wave1-monitor_sync_xhr_pending.md) | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
+| 4 | [`monitor_at_document_start`](wave1-monitor_at_document_start.md) | On Chromium the request monitor is installed when a document starts, so the requests a page sends while it loads are counted. Today it is installed at the first wait and never sees them. | `monitor_sync_xhr_pending` |
+| 4 | [`wait_for_click_request`](wave1-wait_for_click_request.md) | A click starts the DOM-quiet window. If the request that click asked for starts during that window, the wait goes back to the network check. Today the DOM-quiet step never looks at the network again. | |
 
 ## Wave 2: bug fixes
 
@@ -40,20 +40,21 @@ Nothing changes on a page where the keyword works today.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
-| 11 | `gettext_tag_shadow_dom` | `GetText` with `tag=` and `ShadowDOM` on: the value is matched as it is with `ShadowDOM` off, and a value that is not found raises the normal not-found error, not `IndexError`. | |
-| 14 | `covered_click_warning` | When the driver refuses a click because another element covers the target, the log names the covering element. | |
-|  | `useframe_by_index` | `UseFrame <number>` switches to that frame. Today the script has no `return`, so it switches to the top document. | |
-| 16 | `frametimeout_seconds` | The frame search reads `FrameTimeout` as seconds where it uses it, so the default string cannot make it fail. | |
-|  | `clickable_scripts_guards` | Two errors in the clickable scripts: a call to `node.type(...)` that throws for every input, and an `<a>` inside SVG whose `innerText` is null. | |
-|  | `svg_item_elements` | The item keywords reach SVG elements: tag names are compared without case, and a script click works on an element that has no `.click()`. | |
-|  | `closewindow_self_closed` | `CloseWindow` when the current window has already closed itself: it moves to a window that is still open and does not close the main one. | |
-| 18, 19 | `table_coordinate_kwargs` | `TypeText`, `ClickCheckbox` and `DropDown` with a table coordinate pass their arguments on (`partial_match`), through one shared function in place of three copies. | |
-| 13 | `dragdrop_finder_fixes` | `DragDrop`: an exact source text wins over a partial one, and an XPath target takes its own first match, not the source's `index`. | |
+| 11 | [`gettext_tag_shadow_dom`](wave2-gettext_tag_shadow_dom.md) | `GetText` with `tag=` and `ShadowDOM` on: the value is matched as it is with `ShadowDOM` off, and a value that is not found raises the normal not-found error, not `IndexError`. | |
+| 14 | [`covered_click_warning`](wave2-covered_click_warning.md) | When the driver refuses a click because another element covers the target, the log names the covering element. | |
+|  | [`useframe_by_index`](wave2-useframe_by_index.md) | `UseFrame <number>` switches to that frame. Today the script has no `return`, so it switches to the top document. | |
+| 16 | [`frametimeout_seconds`](wave2-frametimeout_seconds.md) | The frame search reads `FrameTimeout` as seconds where it uses it, so the default string cannot make it fail. | |
+|  | [`clickable_scripts_guards`](wave2-clickable_scripts_guards.md) | Two errors in the clickable scripts: a call to `node.type(...)` that throws for every input, and an `<a>` inside SVG whose `innerText` is null. | |
+|  | [`svg_item_elements`](wave2-svg_item_elements.md) | The item keywords reach SVG elements: tag names are compared without case, and a script click works on an element that has no `.click()`. | |
+|  | [`closewindow_self_closed`](wave2-closewindow_self_closed.md) | `CloseWindow` when the current window has already closed itself: it moves to a window that is still open and does not close the main one. | |
+| 18, 19 | [`table_coordinate_kwargs`](wave2-table_coordinate_kwargs.md) | `TypeText`, `ClickCheckbox` and `DropDown` with a table coordinate pass their arguments on (`partial_match`), through one shared function in place of three copies. | |
+| 13 | [`dragdrop_finder_fixes`](wave2-dragdrop_finder_fixes.md) | `DragDrop`: an exact source text wins over a partial one, and an XPath target takes its own first match, not the source's `index`. | |
 
 ## Wave 3: changes in behaviour
 
 These are the ones from my letter of 24 November. Each changes what a keyword does on some pages, so
-each page says exactly where.
+each page will say exactly where. I am still building these branches, so they are not on the fork yet and
+their names are not links.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
