@@ -2,6 +2,7 @@
 
 `CloseWindow` does not close another window when the current one has already closed itself.
 
+- Review item: none (not among the 22 review items)
 - Branch: https://github.com/samir-mahendra/qweb/tree/closewindow_self_closed
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...closewindow_self_closed
 - Needs: nothing

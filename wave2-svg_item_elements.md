@@ -2,6 +2,7 @@
 
 SVG elements can be found and clicked by the item keywords.
 
+- Review item: none (not among the 22 review items)
 - Branch: https://github.com/samir-mahendra/qweb/tree/svg_item_elements
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...svg_item_elements
 - Needs: nothing

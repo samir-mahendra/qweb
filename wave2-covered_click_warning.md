@@ -3,6 +3,7 @@
 When the driver refuses a click because another element covers the target, the log says so and names
 the covering element.
 
+- Review item: 14
 - Branch: https://github.com/samir-mahendra/qweb/tree/covered_click_warning
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...covered_click_warning
 - Needs: nothing

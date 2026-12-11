@@ -3,6 +3,7 @@
 `DragDrop` takes the draggable element whose whole text is the locator, and the first match of a target
 given as xpath.
 
+- Review item: 13
 - Branch: https://github.com/samir-mahendra/qweb/tree/dragdrop_finder_fixes
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...dragdrop_finder_fixes
 - Needs: nothing

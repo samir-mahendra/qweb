@@ -3,6 +3,7 @@
 On Chromium the request monitor is installed when a document starts, so the wait counts the requests a
 page sends while it loads.
 
+- Review item: 4
 - Branch: https://github.com/samir-mahendra/qweb/tree/monitor_at_document_start
 - Changes against the branch it needs: https://github.com/samir-mahendra/qweb/compare/monitor_sync_xhr_pending...monitor_at_document_start
 - Needs: `monitor_sync_xhr_pending`. With the monitor present during the load, a synchronous request the

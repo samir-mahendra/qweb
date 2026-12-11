@@ -3,6 +3,7 @@
 The wait after a click waits for the request that the click asked for, when that request starts a moment
 after the click.
 
+- Review item: 4
 - Branch: https://github.com/samir-mahendra/qweb/tree/wait_for_click_request
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...wait_for_click_request
 - Needs: nothing. It merges cleanly with `monitor_sync_xhr_pending` and `monitor_at_document_start`.

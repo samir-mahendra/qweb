@@ -2,6 +2,7 @@
 
 A synchronous XMLHttpRequest is not counted as pending.
 
+- Review item: 4
 - Branch: https://github.com/samir-mahendra/qweb/tree/monitor_sync_xhr_pending
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...monitor_sync_xhr_pending
 - Needs: nothing

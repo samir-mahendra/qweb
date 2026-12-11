@@ -2,6 +2,7 @@
 
 `UseFrame` with a number switches to that frame.
 
+- Review item: none (not among the 22 review items)
 - Branch: https://github.com/samir-mahendra/qweb/tree/useframe_by_index
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...useframe_by_index
 - Needs: nothing

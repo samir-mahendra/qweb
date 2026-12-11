@@ -3,6 +3,7 @@
 Table coordinates in `TypeText`, `ClickCheckbox` and `DropDown` honour `partial_match`, through one
 shared function.
 
+- Review item: 18 and 19
 - Branch: https://github.com/samir-mahendra/qweb/tree/table_coordinate_kwargs
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...table_coordinate_kwargs
 - Needs: nothing

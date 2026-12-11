@@ -3,6 +3,7 @@
 The two scripts that collect clickable elements no longer throw on an SVG element with `href`, or on an
 input.
 
+- Review item: none (not among the 22 review items)
 - Branch: https://github.com/samir-mahendra/qweb/tree/clickable_scripts_guards
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...clickable_scripts_guards
 - Needs: nothing

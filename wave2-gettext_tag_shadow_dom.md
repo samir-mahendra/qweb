@@ -3,6 +3,7 @@
 `GetText` with `tag=` matches the attribute value the same way with `ShadowDOM` on as with it off, and a
 value that is not found is reported as not found.
 
+- Review item: 11
 - Branch: https://github.com/samir-mahendra/qweb/tree/gettext_tag_shadow_dom
 - Changes against `master`: https://github.com/samir-mahendra/qweb/compare/master...gettext_tag_shadow_dom
 - Needs: nothing
