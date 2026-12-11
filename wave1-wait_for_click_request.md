@@ -62,9 +62,22 @@ page was already quiet, the wait returned at its first check, and the DOM-quiet 
 
 - **A keyword right after a click waits until `RenderWait` has passed since the click,** even when the
   click changed nothing. In the test below this is 0.6 s against 0.3 s for a click and a verify. Over
-  whole suites on Salesforce and ServiceNow I measured about 0.13 seconds per step.
+  whole suites on Salesforce and ServiceNow I measured 0.03 to 0.13 seconds per step, by suite, before
+  the second commit below.
 - **The limit:** a request that starts later than the DOM-quiet step runs (about 200 to 300 ms after
   the click by default) is not waited for. `RenderWait` moves that limit.
+
+## Second commit: the focus click of a typing keyword
+
+With `ClickToFocus` on, `TypeText` clicks its field before it types. In the first commit that click
+started the DOM-quiet window of the next keyword like any other click. On a page of plain text fields
+each typing step took about 230 ms longer (287 ms against 55 ms for one `TypeText`).
+
+The second commit marks that click in the monitor (`focus_click.js`, `xhr.focus_click_is_no_action`,
+called from `actions.write`). The next keyword's wait does not start its window at a marked click and
+does not look for a request of it. What the page does on that click, a change or a request, is waited
+for as before, and a later click on the same field is an action again. With the default, `ClickToFocus`
+off, nothing changes.
 
 ## Reproduce
 
@@ -74,12 +87,13 @@ later, and draws list B when the answer arrives a second after that.
 
 `test/acceptance/serial/xhr_click.robot` clicks "Open list B", then "New", and checks that "New" was the
 one of list B. A second test checks that a click which asks for nothing, followed by a verify, takes
-under 1.5 seconds.
+under 1.5 seconds. Two more came with the second commit: the click that focuses a field for typing
+starts no wait, and a click on the same field is still an action.
 
 | | `xhr_click.robot` |
 |---|---|
-| `master` (46c0e47) | 1 of 2 pass |
-| This branch | 2 of 2 pass |
+| `master` (46c0e47) | 1 of 4 pass |
+| This branch | 4 of 4 pass |
 
 On `master` the first test fails with `Unable to find element for locator New opened from List B`: the
 second click landed on list A's button.
@@ -92,11 +106,12 @@ cd test && python -m robot -v BROWSER:chrome -s xhr_click acceptance
 
 ## Tests
 
-- Unit: `test/unit/test_wait_click_request.py`, 12 new tests. Five run `wait_xhr` over a scripted
-  series of statuses. Seven run the two scripts under node against a stub `window` (skipped when node is
+- Unit: `test/unit/test_wait_click_request.py`, 18 new tests, 12 with the first commit and 6 with the
+  second. Of the first 12, five run `wait_xhr` over a scripted
+  series of statuses and seven run the two scripts under node against a stub `window` (skipped when node is
   not installed). On `master` 7 of the 12 fail and the 5 that describe unchanged behaviour pass. The unit
-  suite is 148 of 148.
-- Acceptance: `xhr_click.robot`, 2 new tests, as above.
-- Whole acceptance suite (macOS, Chrome 157, headed, the tag exclusions of the macOS job): 511 of 511. On `master`: 511 of 511. The count is that of `master`, because `xhr_click.robot` carries the `FLASK` tag, which the macOS job leaves out. I ran it on its own: 2 of 2.
+  suite is 154 of 154.
+- Acceptance: `xhr_click.robot`, 4 new tests, as above.
+- Whole acceptance suite (macOS, Chrome 157, headed, the tag exclusions of the macOS job): 511 of 511. On `master`: 511 of 511. The count is that of `master`, because `xhr_click.robot` carries the `FLASK` tag, which the macOS job leaves out. I ran it on its own: 4 of 4. The whole suite was run on the first commit and not again on the second.
 - `mypy`, `ruff check`, `flake8` and `pylint` on `QWeb`: the same output as on `master` (Python 3.11,
   the versions of `requirements_test.txt`).
