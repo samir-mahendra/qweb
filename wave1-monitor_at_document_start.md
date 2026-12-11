@@ -49,7 +49,7 @@ keyword passed and the test failed several steps later, at the save.
 ## What does change, besides the fix
 
 - **The first keyword on a page waits for the page's load requests.** That is the purpose, and it has a
-  price: on a Lightning page I measured about 0.3 to 0.6 seconds of data requests after `load`.
+  price: on a Lightning page I measured about 0.3 to 0.8 seconds of data requests after `load`.
 - **A request that the page starts while it loads and holds open** is now counted, as one started after
   the first keyword already is today. The existing `long-polling` exception applies to both.
 - **The script runs in every frame of the page,** because that is how the browser applies it. Each frame
