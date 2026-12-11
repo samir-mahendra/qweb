@@ -53,14 +53,14 @@ Nothing changes on a page where the keyword works today.
 ## Wave 3: changes in behaviour
 
 These are the ones from my letter of 24 November. Each changes what a keyword does on some pages, so
-each page will say exactly where. I am still building these branches, so they are not on the fork yet and
-their names are not links.
+each page says exactly where. The three `TypeText` branches are on the fork. I am still building the
+others, so their names are not links yet.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
-| 8 | `typetext_clear_input_event` | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
-| 8 | `typetext_reclear_on_focus` | `TypeText` clears a second time when the field has put its old value back on focus. A field that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
-| 8 | `typetext_range_input` | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
+| 8 | [`typetext_clear_input_event`](wave3-typetext_clear_input_event.md) | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
+| 8 | [`typetext_reclear_on_focus`](wave3-typetext_reclear_on_focus.md) | `TypeText` clears a second time when the field has put its old value back on focus. A field that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
+| 8 | [`typetext_range_input`](wave3-typetext_range_input.md) | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
 | 2 | `checkbox_hidden_native_input` | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible, also inside shadow roots. | |
 | 10 | `checkbox_label_sequence` | The checkbox sequence clicks every label of the input, the nearest first, and waits a moment for the state before the next step. A disabled checkbox is left alone. | |
 | 16 | `scrollto_shadow_scroller` | `ScrollTo` finds the scrolling container through shadow hosts, and waits for rendering to go quiet between steps in place of the fixed 0.5 s. | |
