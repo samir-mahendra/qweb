@@ -22,7 +22,8 @@ from pyautogui import KEY_NAMES
 from robot.api import logger
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.common.keys import Keys
-from selenium.common.exceptions import ElementNotInteractableException
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.common.exceptions import ElementNotInteractableException, WebDriverException
 from QWeb.internal.exceptions import (
     QWebInvalidElementStateError,
     QWebValueError,
@@ -66,6 +67,61 @@ class InputHandler:
         "arguments[0].dispatchEvent(new InputEvent('input', {bubbles: true, composed: true}));"
     )
 
+    # Runs after the work the page has queued: a component may write its value
+    # back just after the focus events. Sends change only when the second
+    # argument says so.
+    _RECLEAR_JS = (
+        "var el = arguments[0], commit = arguments[1];"
+        "return new Promise(function (done) { setTimeout(done, 0); }).then(function () {"
+        "  if (!el.value) { return false; }"
+        "  el.value = '';"
+        "  el.dispatchEvent(new InputEvent('input', {bubbles: true, composed: true}));"
+        "  if (commit) { el.dispatchEvent(new Event('change', {bubbles: true})); }"
+        "  return true;"
+        "});"
+    )
+    # True for the field itself, also inside a shadow tree, where the document
+    # names the host as its active element.
+    _HAS_FOCUS_JS = "return arguments[0].matches(':focus');"
+
+    def _clear_again_after_focus(
+        self, input_element: WebElement, input_text: str, write: Callable[..., Any]
+    ) -> bool:
+        """Clears a second time when the field puts its old value back on focus.
+
+        A component that updates its copy of the value only from change events
+        still holds the old value after the script clear, and writes it back
+        when the field takes the focus, which send_keys does next. So the focus
+        step is taken here, with keys that type nothing, and the field is
+        cleared again if the value came back. A field that kept the clear is
+        left as it is.
+
+        Returns True when the text has to be typed into the focused field by
+        keyboard actions. send_keys on a field inside a shadow tree blurs and
+        focuses it again, and the old value would come back once more. In that
+        case the second clear sends no change event: a change with an empty
+        value is a commit the page can act on, and the keys that follow commit
+        the new value themselves. When nothing is typed after the clear, or the
+        field does not have the focus, the second clear sends change and the
+        text goes through the configured writer as before.
+        """
+        document_has_focus = javascript.execute_javascript(
+            "return arguments[0].ownerDocument.hasFocus();", input_element
+        )
+        try:
+            # A document without focus fires no focus event until a real key
+            # arrives, so there the key is a lone Shift.
+            input_element.send_keys("" if document_has_focus else Keys.SHIFT)
+        except WebDriverException:
+            return False
+        type_focused = bool(
+            input_text
+            and write is InputHandler._selenium_writer
+            and javascript.execute_javascript(self._HAS_FOCUS_JS, input_element)
+        )
+        restored = javascript.execute_javascript(self._RECLEAR_JS, input_element, not type_focused)
+        return bool(restored and type_focused)
+
     def write(self, input_element: WebElement, input_text: str, **kwargs) -> None:
         """Writes the given text using configured writer."""
         write = self._get_writer()
@@ -87,6 +143,8 @@ class InputHandler:
                 javascript.execute_javascript(
                     'arguments[0].value = ""; ' + self._INPUT_EVENT_JS, input_element
                 )
+                if self._clear_again_after_focus(input_element, input_text, write):
+                    write = InputHandler._focused_writer
         else:
             input_element.send_keys(*[key for key in clear_key if key is not None])
         try:
@@ -118,6 +176,14 @@ class InputHandler:
             logger.warn("Element not enabled. Try with alternative input method?")
             raise QWebInvalidElementStateError("Input element is not enabled")
         input_element.send_keys(input_text)
+
+    @staticmethod
+    def _focused_writer(input_element: WebElement, input_text: str) -> None:
+        """Types into the field that has the focus, without focusing it again."""
+        if not input_element.is_enabled():
+            logger.warn("Element not enabled. Try with alternative input method?")
+            raise QWebInvalidElementStateError("Input element is not enabled")
+        ActionChains(input_element.parent).send_keys(input_text).perform()
 
     @staticmethod
     def _js_writer(input_element: WebElement, input_text: str) -> None:

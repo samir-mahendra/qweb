@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Inputs whose model follows change</title>
+<style> body { font: 14px sans-serif; margin: 20px; } label { display: block; margin-top: 14px; } input { width: 260px; } </style>
+</head>
+<body>
+<!-- A component that keeps the value in its own model, updates the model only
+     on `change`, and writes the model back into the field when the field takes
+     the focus (the date field of Salesforce's Aura components behaves this
+     way). A script that empties `.value` while the field is not focused
+     changes nothing the component knows about: the old value is back as soon
+     as the field is focused, and the typed text lands after it. -->
+<label for="closedate">Close Date</label>
+<input id="closedate" type="text" data-model value="12 Dec 2025">
+
+<label for="nextstep">Next Step</label>
+<input id="nextstep" type="text" data-model value="">
+
+<!-- A plain native input: no model behind it. -->
+<label for="plain">Plain Field</label>
+<input id="plain" type="text" value="old plain value">
+
+<!-- The same kind of component with its field inside a shadow tree, writing
+     the model back a moment after the focus events (the date field of
+     Salesforce's Lightning components behaves this way). For a field in a
+     shadow tree the document names the host as the active element, so
+     chromedriver's send_keys blurs and focuses the field every time, focused
+     or not: the value is back just after that, however the field was cleared. -->
+<date-box id="startdate" label="Start Date" value="12 Dec 2025"></date-box>
+
+<!-- The same date field with a time beside it. The page blanks the time when
+     the date is committed empty (a `change` with no value). A clear that
+     commits the empty value on its way to the typed text loses the time. -->
+<date-box id="duedate" label="Due Date" value="12 Dec 2025" data-time="duetime"></date-box>
+<label for="duetime">Due Time</label>
+<input id="duetime" type="text" value="10:00 AM">
+
+<p id="models">models:</p>
+<script>
+  var models = {};
+  function show() {
+    document.getElementById('models').textContent = 'models: ' + Object.keys(models).map(function (k) { return k + '=[' + models[k] + ']'; }).join(' ');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-model]'), function (el) {
+    models[el.id] = el.value;
+    el.addEventListener('focus', function () { el.value = models[el.id]; });
+    el.addEventListener('change', function () { models[el.id] = el.value; show(); });
+  });
+  customElements.define('date-box', class extends HTMLElement {
+    connectedCallback() {
+      var id = this.id;
+      var root = this.attachShadow({ mode: 'open' });
+      // Each field its own id: a label's `for` is resolved by id.
+      root.innerHTML = '<label for="' + id + '-f" style="display:block;margin-top:14px"></label><input id="' + id + '-f" type="text" style="width:260px">';
+      root.querySelector('label').textContent = this.getAttribute('label');
+      var el = root.querySelector('input');
+      el.value = models[id] = this.getAttribute('value');
+      el.addEventListener('focus', function () { setTimeout(function () { el.value = models[id]; }, 0); });
+      var timeId = this.getAttribute('data-time');
+      el.addEventListener('change', function () {
+        models[id] = el.value;
+        if (timeId && !el.value) { document.getElementById(timeId).value = ''; }
+        show();
+      });
+      show();
+    }
+  });
+  show();
+</script>
+</body>
+</html>
