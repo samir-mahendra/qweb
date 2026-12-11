@@ -12,6 +12,7 @@ not like, and open only those.
 - **Each branch has a page here**, named after the branch. The page has the same sections as a pull request would: what, why, what does not change, how to reproduce, tests.
 - **Each branch has a test page that needs no outside site.** Its robot file fails on `master` and passes on the branch. The page gives both counts. Two of the wait branches need a request that takes time, so their test page comes with a small Flask app and carries the `FLASK` tag, like `serial/xhr.robot`.
 - **A few branches build on another one.** The table says so in "Needs".
+- **"Item" is the number among your 22 review items**, the numbering my letter of 24 November and your answer to it use. An empty cell means the change was not among them.
 - **Checked on every branch:** the unit suite, the whole acceptance suite (macOS, Chrome 157), `ruff`, `flake8`, `pylint` and `mypy` on the touched files.
 
 To try one:
@@ -27,50 +28,50 @@ cd test && python -m robot -v BROWSER:chrome -s <its suite name> acceptance
 Three changes to the `enhanced` wait. Together they close the two timing cases I wrote about, with no new
 setting and no fixed delay.
 
-| Branch | What it does | Needs |
-|---|---|---|
-| `monitor_sync_xhr_pending` | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
-| `monitor_at_document_start` | On Chromium the request monitor is installed when a document starts, so the requests a page sends while it loads are counted. Today it is installed at the first wait and never sees them. | `monitor_sync_xhr_pending` |
-| `wait_for_click_request` | A click starts the DOM-quiet window. If the request that click asked for starts during that window, the wait goes back to the network check. Today the DOM-quiet step never looks at the network again. | |
+| Item | Branch | What it does | Needs |
+|---|---|---|---|
+| 4 | `monitor_sync_xhr_pending` | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
+| 4 | `monitor_at_document_start` | On Chromium the request monitor is installed when a document starts, so the requests a page sends while it loads are counted. Today it is installed at the first wait and never sees them. | `monitor_sync_xhr_pending` |
+| 4 | `wait_for_click_request` | A click starts the DOM-quiet window. If the request that click asked for starts during that window, the wait goes back to the network check. Today the DOM-quiet step never looks at the network again. | |
 
 ## Wave 2: bug fixes
 
 Nothing changes on a page where the keyword works today.
 
-| Branch | What it does | Needs |
-|---|---|---|
-| `gettext_tag_shadow_dom` | `GetText` with `tag=` and `ShadowDOM` on: the value is matched as it is with `ShadowDOM` off, and a value that is not found raises the normal not-found error, not `IndexError`. | |
-| `covered_click_warning` | When the driver refuses a click because another element covers the target, the log names the covering element. | |
-| `useframe_by_index` | `UseFrame <number>` switches to that frame. Today the script has no `return`, so it switches to the top document. | |
-| `frametimeout_seconds` | The frame search reads `FrameTimeout` as seconds where it uses it, so the default string cannot make it fail. | |
-| `clickable_scripts_guards` | Two errors in the clickable scripts: a call to `node.type(...)` that throws for every input, and an `<a>` inside SVG whose `innerText` is null. | |
-| `svg_item_elements` | The item keywords reach SVG elements: tag names are compared without case, and a script click works on an element that has no `.click()`. | |
-| `closewindow_self_closed` | `CloseWindow` when the current window has already closed itself: it moves to a window that is still open and does not close the main one. | |
-| `table_coordinate_kwargs` | `TypeText`, `ClickCheckbox` and `DropDown` with a table coordinate pass their arguments on (`partial_match`), through one shared function in place of three copies. | |
-| `dragdrop_finder_fixes` | `DragDrop`: an exact source text wins over a partial one, and an XPath target takes its own first match, not the source's `index`. | |
+| Item | Branch | What it does | Needs |
+|---|---|---|---|
+| 11 | `gettext_tag_shadow_dom` | `GetText` with `tag=` and `ShadowDOM` on: the value is matched as it is with `ShadowDOM` off, and a value that is not found raises the normal not-found error, not `IndexError`. | |
+| 14 | `covered_click_warning` | When the driver refuses a click because another element covers the target, the log names the covering element. | |
+|  | `useframe_by_index` | `UseFrame <number>` switches to that frame. Today the script has no `return`, so it switches to the top document. | |
+| 16 | `frametimeout_seconds` | The frame search reads `FrameTimeout` as seconds where it uses it, so the default string cannot make it fail. | |
+|  | `clickable_scripts_guards` | Two errors in the clickable scripts: a call to `node.type(...)` that throws for every input, and an `<a>` inside SVG whose `innerText` is null. | |
+|  | `svg_item_elements` | The item keywords reach SVG elements: tag names are compared without case, and a script click works on an element that has no `.click()`. | |
+|  | `closewindow_self_closed` | `CloseWindow` when the current window has already closed itself: it moves to a window that is still open and does not close the main one. | |
+| 18, 19 | `table_coordinate_kwargs` | `TypeText`, `ClickCheckbox` and `DropDown` with a table coordinate pass their arguments on (`partial_match`), through one shared function in place of three copies. | |
+| 13 | `dragdrop_finder_fixes` | `DragDrop`: an exact source text wins over a partial one, and an XPath target takes its own first match, not the source's `index`. | |
 
 ## Wave 3: changes in behaviour
 
 These are the ones from my letter of 24 November. Each changes what a keyword does on some pages, so
 each page says exactly where.
 
-| Branch | What it does | Needs |
-|---|---|---|
-| `typetext_clear_input_event` | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
-| `typetext_reclear_on_focus` | `TypeText` clears a second time when the field has put its old value back on focus. A field that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
-| `typetext_range_input` | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
-| `checkbox_hidden_native_input` | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible, also inside shadow roots. | |
-| `checkbox_label_sequence` | The checkbox sequence clicks every label of the input, the nearest first, and waits a moment for the state before the next step. A disabled checkbox is left alone. | |
-| `scrollto_shadow_scroller` | `ScrollTo` finds the scrolling container through shadow hosts, and waits for rendering to go quiet between steps in place of the fixed 0.5 s. | |
-| `scrollto_step_and_attribute` | `ScrollTo` steps by 0.8 of the container's height by default, and the container can be named by an attribute value with `tag=`. | `scrollto_shadow_scroller` |
-| `scroll_by_pixels` | `Scroll` takes `amount=<pixels>`, as a named argument only, so existing calls keep their meaning. | |
-| `doubleclick_centered` | `doubleclick=True` scrolls its element to the middle of the view first, so the double-click cannot land on a docked footer. | |
-| `dragmode_webdriver` | A setting `DragMode webdriver`: `DragDrop` with WebDriver pointer actions in place of the real mouse. The default is unchanged. | |
-| `frames_in_page_order` | Matches from the page and its visible frames are merged in reading order, and a numeric `anchor` counts across them. | |
+| Item | Branch | What it does | Needs |
+|---|---|---|---|
+| 8 | `typetext_clear_input_event` | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
+| 8 | `typetext_reclear_on_focus` | `TypeText` clears a second time when the field has put its old value back on focus. A field that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
+| 8 | `typetext_range_input` | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
+| 2 | `checkbox_hidden_native_input` | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible, also inside shadow roots. | |
+| 10 | `checkbox_label_sequence` | The checkbox sequence clicks every label of the input, the nearest first, and waits a moment for the state before the next step. A disabled checkbox is left alone. | |
+| 16 | `scrollto_shadow_scroller` | `ScrollTo` finds the scrolling container through shadow hosts, and waits for rendering to go quiet between steps in place of the fixed 0.5 s. | |
+| 16 | `scrollto_step_and_attribute` | `ScrollTo` steps by 0.8 of the container's height by default, and the container can be named by an attribute value with `tag=`. | `scrollto_shadow_scroller` |
+| 16 | `scroll_by_pixels` | `Scroll` takes `amount=<pixels>`, as a named argument only, so existing calls keep their meaning. | |
+| 13 | `doubleclick_centered` | `doubleclick=True` scrolls its element to the middle of the view first, so the double-click cannot land on a docked footer. | |
+| 13 | `dragmode_webdriver` | A setting `DragMode webdriver`: `DragDrop` with WebDriver pointer actions in place of the real mouse. The default is unchanged. | |
+| 17 | `frames_in_page_order` | Matches from the page and its visible frames are merged in reading order, and a numeric `anchor` counts across them. | |
 
 ## Wave 4: still being checked
 
-Changes our fork has that were never in the review. I am checking each one first: I take it out of the
+Changes my fork has that were never in the review. I am checking each one first: I take it out of the
 fork and replay the cases it was made for. One that is no longer needed is deleted and never becomes a
 branch. This table lists the candidates; a row gets a branch name once its check has said "still needed".
 
@@ -91,9 +92,9 @@ branch. This table lists the candidates; a row gets a branch name once its check
 
 | Branch | What it is | Needs |
 |---|---|---|
-| `extension_library_helpers` | The functions our Salesforce and ServiceNow keyword libraries call in QWeb: a search for one control across frames and shadow roots, a click that survives a redrawn element, and the label rules. This one is not offered as it stands. It is here so that you can see what those libraries need, and say whether QWeb should have a supported place for it or whether it belongs in a package of its own. | the Lightning-safe page walk |
+| `extension_library_helpers` | The functions my Salesforce and ServiceNow keyword libraries call in QWeb: a search for one control across frames and shadow roots, a click that survives a redrawn element, and the label rules. This one is not offered as it stands. It is here so that you can see what those libraries need, and say whether QWeb should have a supported place for it or whether it belongs in a package of its own. | the Lightning-safe page walk |
 
 ## Not offered
 
-- **The wait our fork had before** (a mark after every action, and a heavier page monitor). Wave 1 replaces it, and I withdraw it, together with the wider mutation observer I offered in the letter.
+- **The wait my fork had before** (a mark after every action, and a heavier page monitor). Wave 1 replaces it, and I withdraw it, together with the wider mutation observer I offered in the letter.
 - **Everything the review rejected.** It was removed from the fork in November.
