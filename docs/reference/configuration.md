@@ -37,6 +37,7 @@ MatchingInputElement had "t" in new line. -->
 | **`LogMatchedIcons`** | `False` | If `True`, highlights where an icon was found and adds a screenshot to the logs. |
 | **`LogScreenShot`** | `True` | Adds a screenshot of the failure to the logs. Set to `False` to disable failure screenshots. |
 | **`MatchingInputElement`** | | Set search strategy for element search. |
+| **`MonitorPageLoad`** | `False` | If `True`, the request monitor is installed when a document starts, so the first keyword after a page load waits for the requests of the load. Chrome and Edge only. |
 | **`MultipleAnchors`** | `False` | If `True`, accepts non-unique anchors and selects the first match. |
 | **`OffsetCheck`** | `True` | Check if element has offset (dimensions). Elements with no offset are considered invisible. |
 | **`OSScreenshots`** | `False` | Use operating system functionalities instead of Selenium to take screenshots. |

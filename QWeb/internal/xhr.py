@@ -18,7 +18,7 @@ import time
 from robot.api import logger
 from selenium.common.exceptions import JavascriptException, WebDriverException
 from typing import Optional
-from QWeb.internal import javascript, util
+from QWeb.internal import browser, javascript, util
 from QWeb.internal.exceptions import QWebDriverError
 from QWeb.keywords import config
 
@@ -33,7 +33,114 @@ JS_STATUS_LITE = javascript.load_js("wait_status_lite.js")
 JS_IS_SPINNER_BUSY = javascript.load_js("spinner_busy.js")
 
 
+# The same monitor as a script the browser runs when a document starts. The monitor file
+# ends in a top-level `return`, so it is wrapped in a function.
+_DOC_START_SOURCE = "(function () {\n" + JS_INSTALL_MONITOR + "\n})();"
+# Where the document-start script is registered: per browser session, the windows it is
+# registered in, each with the identifier the browser gave the script. The browser keeps
+# such a script per window (tab), so every window is registered on its own. A session
+# that cannot do it (no CDP, or the command was refused) is kept as None and not asked again.
+_DOC_START_SESSIONS: dict = {}
+
+
+def _monitor_at_document_start_wanted() -> bool:
+    # Only the enhanced wait uses the monitor.
+    return (
+        util.par2bool(config.get_config("MonitorPageLoad")) is True
+        and str(config.get_config("WaitStrategy")).lower() == "enhanced"
+    )
+
+
+def register_monitor_at_document_start() -> None:
+    """Have the browser install the request monitor when a document starts.
+
+    Installed by the first wait, the monitor never sees the requests a page sends
+    while it loads: the wait finds nothing pending and the keyword runs while the
+    page's data is still on its way. Chromium can run a script before any script
+    of the page (CDP `Page.addScriptToEvaluateOnNewDocument`). With the setting
+    `MonitorPageLoad` on, the monitor is registered there once per window,
+    and from the window's next document on it counts the page's requests from the
+    first one.
+
+    Nothing changes with the setting off (the default), with `WaitStrategy legacy`,
+    or where the command is not available (Firefox, Safari, a remote driver) or
+    fails: the monitor is installed by the first wait, as before.
+
+    Called before every load QWeb starts and by every wait, so a change of the
+    setting takes effect with the next keyword: switched off, the script is taken
+    out of the current window again.
+    """
+    if not _monitor_at_document_start_wanted():
+        if _DOC_START_SESSIONS:
+            _unregister_monitor_at_document_start()
+        return
+    try:
+        driver = browser.get_current_browser()
+    except QWebDriverError:
+        return
+    sid = getattr(driver, "session_id", None)
+    if sid is None or _DOC_START_SESSIONS.get(sid, {}) is None:
+        return
+    if not hasattr(driver, "execute_cdp_cmd"):
+        _DOC_START_SESSIONS[sid] = None
+        logger.debug("XHR monitor: no CDP in this browser, installing at the first wait")
+        return
+    try:
+        handle = driver.current_window_handle
+    except WebDriverException:
+        return
+    windows = _DOC_START_SESSIONS.setdefault(sid, {})
+    if handle in windows:
+        return
+    command, params = "Page.addScriptToEvaluateOnNewDocument", {"source": _DOC_START_SOURCE}
+    try:
+        answer = driver.execute_cdp_cmd(command, params)  # type: ignore[attr-defined]
+        windows[handle] = answer.get("identifier") if isinstance(answer, dict) else None
+        logger.debug("XHR monitor: registered at document start")
+    except Exception as e:  # pylint: disable=broad-except
+        # Newer Selenium (4.32 at the latest) has `execute_cdp_cmd` on the base driver, so the
+        # check above is true on Firefox too, where the call ends in an AssertionError, not a
+        # driver error.
+        if windows:
+            windows[handle] = None
+        else:
+            _DOC_START_SESSIONS[sid] = None
+        logger.debug(f"XHR monitor: not registered at document start: {e}")
+
+
+def _unregister_monitor_at_document_start() -> None:
+    """Take the document-start script out of the current window again. The browser
+    takes the command for the current window only, so every window is done as it is used."""
+    try:
+        driver = browser.get_current_browser()
+    except QWebDriverError:
+        return
+    sid = getattr(driver, "session_id", None)
+    if sid is None or sid not in _DOC_START_SESSIONS:
+        return
+    windows = _DOC_START_SESSIONS[sid]
+    if not windows:
+        del _DOC_START_SESSIONS[sid]
+        return
+    try:
+        handle = driver.current_window_handle
+    except WebDriverException:
+        return
+    identifier = windows.pop(handle, None)
+    if not windows:
+        del _DOC_START_SESSIONS[sid]
+    if identifier is None:
+        return
+    command, params = "Page.removeScriptToEvaluateOnNewDocument", {"identifier": identifier}
+    try:
+        driver.execute_cdp_cmd(command, params)  # type: ignore[attr-defined]
+        logger.debug("XHR monitor: no longer registered at document start")
+    except Exception as e:  # pylint: disable=broad-except
+        logger.debug(f"XHR monitor: document-start script not removed: {e}")
+
+
 def setup_xhr_monitor() -> bool:
+    register_monitor_at_document_start()
     try:
         return javascript.execute_javascript(JS_INSTALL_MONITOR)
     except JavascriptException as e:

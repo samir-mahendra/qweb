@@ -102,6 +102,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "SpinnerCSS": ("none", None),
     "RenderWait": ("200ms", util.validate_ms),
     "WaitStrategy": ("enhanced", util.validate_wait_strategy),
+    "MonitorPageLoad": (False, util.par2bool),
 }
 
 CONFIG: Config = Config(CONFIG_DEFAULTS)

@@ -87,6 +87,9 @@ def set_config(par: str, val: Any) -> Any:
     +---------------------+-----------------------------------------+----------------+
     |MatchingInputElement_| Set search strategy for element search. |                |
     +---------------------+-----------------------------------------+----------------+
+    | MonitorPageLoad_    | Count the requests of a page load in    |   False        |
+    |                     | the wait (Chrome, Edge).                |                |
+    +---------------------+-----------------------------------------+----------------+
     | MultipleAnchors_    | Accept non-unique anchors.              |   False        |
     +---------------------+-----------------------------------------+----------------+
     | OffsetCheck_        | Check element has offset. Element with  | True           |
@@ -607,6 +610,39 @@ def set_config(par: str, val: Any) -> Any:
 
         SetConfig    LogScreenshot         False
         SetConfig    LogScreenshot         True
+
+    .. _monitorpageload:
+
+    ----
+
+    Parameter: MonitorPageLoad
+    --------------------------
+
+    The enhanced wait counts the requests of a page with a monitor that the first
+    wait on the page installs. The requests the page sends while it loads have
+    started before that, so the first keyword after a load does not wait for them.
+
+    With MonitorPageLoad set to True the browser installs the monitor when a
+    document starts, before any script of the page. The first keyword after
+    OpenBrowser or GoTo then waits for the requests of the load too.
+
+    The browser must support the Chrome DevTools Protocol (Chrome, Edge). In other
+    browsers the setting changes nothing. It has no effect with WaitStrategy legacy.
+
+    The setting can be changed while a browser is open. It takes effect with the
+    next keyword, for the documents loaded after that, in each window as it is used.
+
+    Default = False
+
+    Examples
+    ^^^^^^^^
+    .. code-block:: robotframework
+
+        OpenBrowser     about:blank      chrome
+        SetConfig       MonitorPageLoad  True
+        GoTo            https://example.com/form
+        # waits for the requests the form sent while it loaded
+        TypeText        Subject          Review
 
     .. _multipleanchors:
 

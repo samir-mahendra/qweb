@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- A page that asks for its data while it loads and draws its form again when the data arrives
+     (acceptance/serial/xhr_load.robot). The request is sent before the load event and answered
+     about 1.5 s after it, so a keyword that runs right after the load meets the first form. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Requests while the page loads</title>
+<script>
+  // true when the request monitor was installed before this, the page's first script
+  window.monitorBeforeFirstScript = !!(window.__xhrMon && window.__xhrMon.installed);
+</script>
+</head>
+<body>
+<form id="form"><label>Subject <input id="subject" type="text"></label></form>
+<p id="state">Loading defaults</p>
+<script>
+  var x = new XMLHttpRequest();
+  x.open('GET', '/defaults');
+  x.onload = function () {
+    document.getElementById('form').innerHTML =
+      '<label>Subject <input id="subject" type="text"></label> ' +
+      '<label>Owner <input id="owner" type="text" value="' + x.responseText + '"></label>';
+    document.getElementById('state').textContent = 'Defaults loaded';
+  };
+  x.send();
+</script>
+</body>
+</html>
