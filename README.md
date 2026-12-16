@@ -3,8 +3,9 @@
 This branch holds no code. It lists the changes I would like to offer to QWeb, one branch each, and has
 one page per branch that says what the change does and why I want it.
 
-None of these is a pull request yet. I would rather hear first which ones you want, and which you do
-not like, and open only those.
+One of these is a pull request: `monitor_sync_xhr_pending`, which you said can be taken, is
+[#239](https://github.com/qentinelqi/qweb/pull/239). For the others I would rather hear first which ones
+you want, and which you do not like, and open only those.
 
 ## How to read this
 
