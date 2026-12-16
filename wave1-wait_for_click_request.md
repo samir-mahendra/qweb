@@ -1,5 +1,10 @@
 # `wait_for_click_request`
 
+> **Replaced by your branch `improve_waits_on_click_click_click_pattern`,** which does on my cases what
+> this branch does. This branch is left as I sent it. What I offer on top of yours is
+> [`click_mark_alert_guard`](wave1-click_mark_alert_guard.md) and
+> [`click_rule_test_page`](wave1-click_rule_test_page.md).
+
 The wait after a click waits for the request that the click asked for, when that request starts a moment
 after the click.
 

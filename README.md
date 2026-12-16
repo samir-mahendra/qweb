@@ -9,8 +9,9 @@ not like, and open only those.
 ## How to read this
 
 - **Each change is its own branch**, cut from `master`. It holds the code change and its tests, nothing else.
+- **Three branches of wave 1 build on your branch `improve_waits_on_click_click_click_pattern`.** Each is cut from its head (`d21f73e`) and adds one commit, so a pull request from it into your branch shows that commit only.
 - **Each branch has a page here**, named after the branch. The branch name in the tables below links to it. The page has the same sections as a pull request would: what, why, what does not change, how to reproduce, tests.
-- **Each branch has a test page that needs no outside site.** Its robot file fails on `master` and passes on the branch. The page gives both counts. Two of the wait branches need a request that takes time, so their test page comes with a small Flask app and carries the `FLASK` tag, like `serial/xhr.robot`.
+- **Each branch has a test page that needs no outside site.** Its robot file fails on `master` and passes on the branch. The page gives both counts. The wait branches need a request that takes time, so their test pages come with a small Flask app and carry the `FLASK` tag, like `serial/xhr.robot`.
 - **A few branches build on another one.** The table says so in "Needs".
 - **"Item" is the number among your 22 review items**, the numbering my letter of 24 November and your answer to it use. An empty cell means the change was not among them.
 - **Checked on every branch:** the unit suite, the whole acceptance suite (macOS, Chrome 157), `ruff`, `flake8`, `pylint` and `mypy` on the touched files.
@@ -25,14 +26,24 @@ cd test && python -m robot -v BROWSER:chrome -s <its suite name> acceptance
 
 ## Wave 1: the wait before a keyword
 
-Three changes to the `enhanced` wait. Together they close the two timing cases I wrote about, with no new
-setting and no fixed delay.
+Changes to the `enhanced` wait. I rewrote this section after your answer on the wait and your branch
+`improve_waits_on_click_click_click_pattern`. Five branches are offered now. Two older ones are replaced
+and stay on the fork as I sent them.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
 | 4 | [`monitor_sync_xhr_pending`](wave1-monitor_sync_xhr_pending.md) | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
-| 4 | [`monitor_at_document_start`](wave1-monitor_at_document_start.md) | On Chromium the request monitor is installed when a document starts, so the requests a page sends while it loads are counted. Today it is installed at the first wait and never sees them. | `monitor_sync_xhr_pending` |
-| 4 | [`wait_for_click_request`](wave1-wait_for_click_request.md) | A click starts the DOM-quiet window. If the request that click asked for starts during that window, the wait goes back to the network check. Today the DOM-quiet step never looks at the network again. | |
+| 4 | [`click_mark_alert_guard`](wave1-click_mark_alert_guard.md) | On your click branch the click mark is not written while an alert is open. Without it a click that opens an alert loses the alert, and 12 tests of your acceptance suite fail. | your branch `improve_waits_on_click_click_click_pattern` |
+| 4 | [`click_rule_test_page`](wave1-click_rule_test_page.md) | A test page and three tests for your click rule. No change to QWeb's code. | your branch `improve_waits_on_click_click_click_pattern` |
+| 4 | [`first_wait_after_load`](wave1-first_wait_after_load.md) | The first wait on a document is watched like the wait after a click, so the first keyword after a load waits for requests that start a moment later. Seven lines, the same in every browser. It works by timing. | your branch `improve_waits_on_click_click_click_pattern` |
+| 4 | [`monitor_page_load_setting`](wave1-monitor_page_load_setting.md) | A setting, `MonitorPageLoad`, off by default. With it on, Chrome and Edge install the request monitor when a document starts, so the first keyword after a load waits for every request of the load. | `monitor_sync_xhr_pending` |
+
+Replaced:
+
+| Item | Branch | Replaced by |
+|---|---|---|
+| 4 | [`monitor_at_document_start`](wave1-monitor_at_document_start.md) | `monitor_page_load_setting`. The old branch did the same for every Chromium browser with no setting, and with Selenium 4.32 or later it breaks `OpenBrowser` on Firefox. |
+| 4 | [`wait_for_click_request`](wave1-wait_for_click_request.md) | Your branch `improve_waits_on_click_click_click_pattern`, which does on my cases what this one did. |
 
 ## Wave 2: bug fixes
 

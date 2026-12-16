@@ -1,5 +1,14 @@
 # `monitor_at_document_start`
 
+> **Replaced by [`monitor_page_load_setting`](wave1-monitor_page_load_setting.md).** This branch is left
+> as I sent it. Two things on this page are wrong:
+>
+> - **Firefox.** With Selenium 4.32 or later every driver object has `execute_cdp_cmd`. The check in this
+>   branch therefore passes on Firefox, the call ends in an `AssertionError`, and `OpenBrowser` fails.
+>   The line below that says Firefox keeps today's behaviour holds only for older Selenium versions.
+> - **The case under "Why".** The form's default values do not arrive later and go over the typed text.
+>   The keyword acts on a form that is still being built.
+
 On Chromium the request monitor is installed when a document starts, so the wait counts the requests a
 page sends while it loads.
 
