@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>A scroller around a shadow root</title>
+    <style>
+        body { font-family: sans-serif; }
+        .scroller { height: 200px; width: 320px; overflow-y: auto; border: 1px solid #888; }
+    </style>
+    <script>
+    // A list component with an open shadow root. It starts with 20 rows and adds 20 more each
+    // time its scroller reaches the bottom, up to 100, so a later row is on the page only after
+    // the scroller has been scrolled. The scroller is the element with class "scroller":
+    // around the component (list "outer") or inside its shadow root (list "inner").
+    customElements.define("x-rows", class extends HTMLElement {
+        connectedCallback() {
+            const name = this.dataset.name;
+            const inside = this.hasAttribute("inside");
+            const root = this.attachShadow({ mode: "open" });
+            root.innerHTML = inside
+                ? `<style>.scroller { height: 200px; width: 320px; overflow-y: auto; border: 1px solid #888; }
+                          .row { height: 30px; line-height: 30px; }</style>
+                   <div class="scroller"><div id="rows"></div></div>`
+                : `<style>.row { height: 30px; line-height: 30px; }</style><div id="rows"></div>`;
+            const rows = root.getElementById("rows");
+            const scroller = inside ? root.querySelector(".scroller") : this.parentElement;
+            let count = 0;
+            const add = () => {
+                for (let i = count + 1; i <= count + 20; i++) {
+                    const row = document.createElement("div");
+                    row.className = "row";
+                    row.textContent = name + " row " + i;
+                    rows.appendChild(row);
+                }
+                count += 20;
+            };
+            scroller.addEventListener("scroll", () => {
+                if (count < 100 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+                    add();
+                }
+            });
+            add();
+        }
+    });
+    </script>
+</head>
+<body>
+    <h1>A scroller around a shadow root</h1>
+    <h2>The scroller is outside the shadow root</h2>
+    <div class="scroller"><x-rows data-name="Outer"></x-rows></div>
+    <h2>The scroller is inside the shadow root</h2>
+    <x-rows data-name="Inner" inside></x-rows>
+</body>
+</html>
