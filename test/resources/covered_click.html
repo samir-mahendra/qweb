@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- A button under another element (acceptance/parallel/covered_click.robot). The driver refuses to
+     click "Save" because the transparent cover would receive the click. "Plain" is not covered. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>A covered button</title>
+<style>
+  #box { position: relative; width: 300px; height: 60px; }
+  #cover { position: absolute; top: 0; left: 0; width: 300px; height: 60px; }
+</style>
+</head>
+<body>
+<div id="box">
+  <button id="save" onclick="document.getElementById('out').textContent = 'Saved'">Save</button>
+  <div id="cover" class="glass"></div>
+</div>
+<button id="plain" onclick="document.getElementById('out').textContent = 'Plain clicked'">Plain</button>
+<p id="out">Nothing clicked</p>
+</body>
+</html>

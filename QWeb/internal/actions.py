@@ -28,11 +28,13 @@ Coding rules:
 from __future__ import annotations
 
 import fnmatch
+import re
 import time
 from typing import Any, Optional, Union
 
 from robot.api import logger
 from selenium.common.exceptions import (
+    ElementClickInterceptedException,
     ElementNotInteractableException,
     JavascriptException,
     MoveTargetOutOfBoundsException,
@@ -266,12 +268,35 @@ def double_click(web_element: WebElement) -> None:
     logger.debug("element double-clicked")
 
 
+# How the drivers name the element in the way: Chrome and Edge, then Firefox.
+_COVERING_ELEMENT = re.compile(
+    r"Other element would receive the click:\s*(<[^\n]*)"
+    r"|because another element\s*(<[^\n]*)\s*obscures it"
+)
+
+
+def _covering_element(e: WebDriverException) -> str:
+    """The element the driver says would receive the click, as its opening tag."""
+    m = _COVERING_ELEMENT.search(str(getattr(e, "msg", None) or e))
+    if not m:
+        return "another element"
+    tag = (m.group(1) or m.group(2)).strip()
+    return tag[: tag.index(">") + 1] if ">" in tag[:200] else tag[:200]
+
+
 def wd_click(web_element: WebElement, **kwargs: Any) -> None:
     try:
         web_element.click()
     except WebDriverException as e:
         logger.debug(str(e))
         js_click_on_failure = util.par2bool(kwargs.get("js_click", True))
+        if isinstance(e, ElementClickInterceptedException):
+            # The script click below has no coordinates: it reaches the target even
+            # when the user could not, so say what was in the way.
+            logger.warn(
+                f"Click intercepted: {_covering_element(e)} would receive it, not the target. "
+                + ("Using a script click instead." if js_click_on_failure else "No click was made.")
+            )
         if js_click_on_failure:
             js_click(web_element)
 
@@ -297,6 +322,69 @@ def _is_visually_hidden(checkbox_element: WebElement) -> bool:
         return False
 
 
+# How long a checkbox gets to show its new state after a click on something
+# other than the input, before the next element is clicked. A component that
+# keeps the state itself updates the input when it draws, after the click has
+# returned. A second click on a box that was about to change turns it back.
+_STATE_WAIT_S = 0.4
+
+
+def _labels_nearest_first(checkbox_element: WebElement) -> list[WebElement]:
+    """The labels of a checkbox input, the nearest first.
+
+    One input can have several labels. A form can give it a caption, which
+    does nothing or cancels the click, and beside the input the box a user
+    clicks. The order is: a label that wraps the input, then the labels in the
+    input's parent, then the others, each group in page order.
+    """
+    js = """
+        var el = arguments[0];
+        var labels = Array.prototype.slice.call(el.labels || []);
+        var rank = function (label) {
+            if (label.contains(el)) { return 0; }
+            return label.parentElement === el.parentElement ? 1 : 2;
+        };
+        return labels.sort(function (a, b) { return rank(a) - rank(b); });
+        """
+    try:
+        return javascript.execute_javascript(js, checkbox_element) or []
+    except WebDriverException:
+        return []
+
+
+def _state_reached(checkbox_element: WebElement, value: bool) -> bool:
+    """Is the checkbox in the wanted state, at the latest after _STATE_WAIT_S."""
+    end = time.time() + _STATE_WAIT_S
+    while True:
+        try:
+            if checkbox.is_checked(checkbox_element) == value:
+                return True
+        except WebDriverException:
+            pass
+        if time.time() >= end:
+            return False
+        time.sleep(0.05)
+
+
+def _click_labels(checkbox_element: WebElement, value: bool, after_click: bool = False) -> bool:
+    """Click the labels of the input in turn until it is in the wanted state.
+
+    after_click: something was clicked just before. Give that click its time
+    first, and click no label when it has set the state.
+    """
+    if after_click and _state_reached(checkbox_element, value):
+        return True
+    for label in _labels_nearest_first(checkbox_element):
+        try:
+            label.click()
+        except WebDriverException as e:
+            logger.debug(str(e))
+            continue
+        if _state_reached(checkbox_element, value):
+            return True
+    return False
+
+
 @decorators.timeout_decorator_for_actions
 def checkbox_set(  # pylint: disable=unused-argument
     checkbox_element: WebElement, locator_element: WebElement, value: bool, **kwargs: Any
@@ -307,11 +395,16 @@ def checkbox_set(  # pylint: disable=unused-argument
         except WebDriverException:
             if locator_element:
                 locator_element.click()
+                # The locator can be a text that is not what a user clicks, or
+                # a caption that cancels the click.
+                _click_labels(checkbox_element, value, after_click=True)
             else:
                 parent_elem = checkbox_element.find_element(By.XPATH, "..")
                 if parent_elem.tag_name.lower() == "label":
                     parent_elem.click()
-                elif _is_visually_hidden(checkbox_element):
+                elif not _click_labels(checkbox_element, value) and _is_visually_hidden(
+                    checkbox_element
+                ):
                     # The box the user sees is drawn beside the input, and the
                     # element that wraps both is what a user clicks. Clicking it
                     # is a real click, which the page's own code receives.
@@ -566,7 +659,8 @@ def scroll_first_scrollable_parent_element(
           if (node.scrollHeight > node.clientHeight) {
             return node;
           } else {
-            return getScrollParent(node.parentNode);
+            // A shadow root has no parent node: the climb goes on from its host.
+            return getScrollParent(node.parentNode || node.host);
           }
         }
         return getScrollParent(arguments[0]);

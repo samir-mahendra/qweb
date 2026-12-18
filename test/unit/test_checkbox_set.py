@@ -41,12 +41,14 @@ def _checkbox(parent_tag="div", selected_after_clicks=False):
 
 
 def _set(box, locator=None, hidden=False, value=True):
-    """Run checkbox_set; return the scripts it executed."""
+    """Run checkbox_set on an input that has no labels; return the scripts it executed."""
     scripts = []
     run = patch.object(
         actions.javascript, "execute_javascript", side_effect=lambda s, *a: scripts.append(s)
     )
-    with patch.object(actions.checkbox, "is_checked", return_value=not value):
+    no_labels = patch.object(actions, "_labels_nearest_first", return_value=[])
+    no_wait = patch.object(actions, "_STATE_WAIT_S", 0)
+    with patch.object(actions.checkbox, "is_checked", return_value=not value), no_labels, no_wait:
         with patch.object(actions, "_is_visually_hidden", return_value=hidden), run:
             actions.checkbox_set(box, locator, value=value)
     return scripts
