@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- A page that builds itself with a chain of requests (acceptance/serial/xhr_chain.robot).
+     The first request is sent before the load event. Each answer sends the next one, 15 in all,
+     about 1.5 s. When the last answer is in, the page draws its form again with its defaults.
+     Text typed before that is gone with the first form. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Requests in a chain while the page builds</title>
+</head>
+<body>
+<form id="form"><label>Subject <input id="subject" type="text"></label></form>
+<p id="state">Loading defaults</p>
+<script>
+  var STEPS = 15;
+  function ask(n) {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/step/' + n);
+    x.onload = function () {
+      if (n < STEPS) { ask(n + 1); return; }
+      document.getElementById('form').innerHTML =
+        '<label>Subject <input id="subject" type="text"></label> ' +
+        '<label>Owner <input id="owner" type="text" value="Pat"></label>';
+      document.getElementById('state').textContent = 'Defaults loaded';
+    };
+    x.send();
+  }
+  ask(1);
+</script>
+</body>
+</html>
