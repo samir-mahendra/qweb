@@ -659,7 +659,8 @@ def scroll_first_scrollable_parent_element(
           if (node.scrollHeight > node.clientHeight) {
             return node;
           } else {
-            return getScrollParent(node.parentNode);
+            // A shadow root has no parent node: the climb goes on from its host.
+            return getScrollParent(node.parentNode || node.host);
           }
         }
         return getScrollParent(arguments[0]);
