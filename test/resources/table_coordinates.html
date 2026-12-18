@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- A table whose header texts contain one another (acceptance/parallel/table_coordinates.robot).
+     "c?Name" names the column "Name" when the header must match exactly, and the column "Full Name"
+     when the first header that contains the text is taken. The same for "Active" and "Type".
+     The header row is row 1 of the table, so the row of fields is r2. -->
+<html>
+<head><meta charset="utf-8"><title>Table coordinates</title></head>
+<body>
+<table id="people" title="People">
+  <thead>
+    <tr><th>Full Name</th><th>Name</th><th>Not Active</th><th>Active</th><th>Sub Type</th><th>Type</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><input id="fullname" type="text"></td>
+      <td><input id="name" type="text"></td>
+      <td><input id="notactive" type="checkbox"></td>
+      <td><input id="active" type="checkbox"></td>
+      <td><select id="subtype"><option>A</option><option>B</option></select></td>
+      <td><select id="type"><option>A</option><option>B</option></select></td>
+    </tr>
+  </tbody>
+</table>
+</body>
+</html>

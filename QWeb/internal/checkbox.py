@@ -19,9 +19,9 @@ from typing import Optional, Any, Union
 from selenium.webdriver.remote.webelement import WebElement
 
 from robot.api import logger
-from QWeb.internal.exceptions import QWebInstanceDoesNotExistError, QWebElementNotFoundError
+from QWeb.internal.exceptions import QWebElementNotFoundError
 from QWeb.internal import element, text, javascript, util
-from QWeb.internal.table import Table
+from QWeb.internal.table import Table, resolve_cell
 from QWeb.internal.config_defaults import CONFIG
 from QWeb.internal.input_ import is_xpath_or_css_locator
 
@@ -103,10 +103,7 @@ def get_checkbox_elements_from_all_documents(
     css_selector = CONFIG["CssSelectors"]
     css = '[type="checkbox"], [role="checkbox"]'
     if not is_xpath_or_css_locator(locator) and Table.is_table_coordinates(locator):
-        table = Table.ACTIVE_TABLE.update_table()
-        if table is None:
-            raise QWebInstanceDoesNotExistError("Table has not been defined with UseTable keyword")
-        locator_element = table.get_table_cell(locator, anchor)
+        locator_element = resolve_cell(locator, anchor, **kwargs)
         checkbox_elements = element.get_element_from_childnodes(
             locator_element, css, dom_traversing=False, **kwargs
         )
