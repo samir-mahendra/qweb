@@ -12,7 +12,13 @@ return (function (debug = false) {
 		fetchPatched: false,
 		xhrPatched: false,
 		lastMutationTs: performance.now(),
-		observerStarted: false
+		observerStarted: false,
+		// A monitor installed by a wait has not seen the requests of the load. The first
+		// wait on a document is therefore treated like the wait after a click: it keeps
+		// polling for RenderWait, and goes back to the network check when a request starts.
+		// A click mark written before the install is kept.
+		watchUntil: (window.__xhrMon && typeof window.__xhrMon.watchUntil === "number")
+			? window.__xhrMon.watchUntil : performance.now()
 	});
 
 	try {
