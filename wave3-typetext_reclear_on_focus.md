@@ -29,11 +29,14 @@ do this.
 
 - The script clear changes nothing such a component knows about. `send_keys` then focuses the field,
   the old value is back, and the typed text lands after it: `12 Dec 202513 Dec 2025`. `TypeText` passes.
-- A clear key does not help where the field sits in a shadow tree. For such a field the document names
-  the host as its active element, so chromedriver's `send_keys` blurs and focuses the field on every
-  call, focused or not. The value comes back after the key clear too.
-- That is also why step 3 exists. After the second clear, one more `send_keys` on the element would
-  bring the value back once more.
+- A clear key that works on the platform cures part of this, and the script has to set it. On Chrome
+  the field then ends with the typed text in most runs, but the page gets a `change` with an empty value between
+  the key clear and the text. On Firefox some cases still end with a wrong value. The figures are under
+  "Reproduce".
+- Step 3 exists because of the fields in a shadow tree. For such a field the document names the host
+  as its active element, so chromedriver's `send_keys` blurs and focuses the field on every call,
+  focused or not. After the second clear, one more `send_keys` on the element would bring the value
+  back once more.
 
 The second clear sends `input` but no `change` when text follows. A `change` with an empty value is a
 commit, and a page can act on it. I met a form that blanks a time field when its date is committed
@@ -77,9 +80,28 @@ plain input is there too.
 The two that pass without this branch are the empty field and the plain input. The others end with
 `12 Dec 202513 Dec 2025`, or with `12 Dec 2025` when an empty value is typed.
 
-A clear key does not cure it. With `SetConfig  ClearKey  {COMMAND + a + DELETE}` on `master` (macOS), 6 of
-the 10 still fail: the five on the fields inside a shadow tree, and typing an empty value into the first
-component.
+With a clear key set (`SetConfig  ClearKey  ...`) on `master` (451bf17), and on this branch without one,
+tests that pass of the 10:
+
+| | `master`, default clear | `master`, clear key | This branch |
+|---|---|---|---|
+| Chrome 157, macOS | 2 | 9 (7 in one run of seven) | 10 |
+| Chrome 157, Linux | 2 | 9 | 10 |
+| Edge, macOS | 2 | 8 or 9 (four runs) | 10 |
+| Firefox 140, macOS | 2 | 7 (four runs) | 10 |
+| Firefox 140, Linux | 2 | 5 | 10 |
+
+- The key is `{CONTROL + a + DELETE}` on Linux and `{COMMAND + a + NULL + DELETE}` on macOS.
+- On Chrome and Edge the test that fails with the key is "Typing a restored field does not commit the
+  empty value on the way": the page blanks its time field. On Edge the first test on a shadow-tree
+  field failed too in three of the four runs.
+- On Firefox the tests that fail are the ones that type an empty value (macOS), and those on the
+  fields in a shadow tree (Linux).
+
+**Corrected on 18 December 2026.** This page said before: "A clear key does not cure it ... 6 of the 10
+still fail". I had measured that on macOS with `{COMMAND + a + DELETE}`. That key clears nothing there,
+because Command is still down when DELETE is sent. With the modifier released first (`NULL`) the key
+clears.
 
 ```
 cd test && python -m robot -v BROWSER:chrome -s change_model_input acceptance
@@ -93,6 +115,8 @@ cd test && python -m robot -v BROWSER:chrome -s change_model_input acceptance
   clear key. The unit suite is 151 of 151 (136 on `master`, 5 from the branch this one needs, 10 here).
 - Acceptance: `change_model_input.robot`, 10 new tests, as above. `controlled_input.robot` of the branch
   this one needs passes 7 of 7 here.
+- On Firefox 140 and Edge (macOS) and on Chrome 157 and Firefox 140 (Linux): `change_model_input.robot`
+  10 of 10 and `controlled_input.robot` 7 of 7, as on Chrome on macOS.
 - Whole acceptance suite (macOS, Chrome 157, headed, the tag exclusions of the macOS job): 528 of 528. On `master`: 511 of 511.
 - `mypy`, `ruff check`, `flake8` and `pylint` on `QWeb`: the same output as on `master` (Python 3.11,
   the versions of `requirements_test.txt`).
