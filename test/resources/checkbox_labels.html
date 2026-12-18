@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Checkboxes with several labels</title>
+    <style>
+        body { font-family: sans-serif; }
+        .field { display: flex; gap: 16px; align-items: center; padding: 6px 0; }
+        .caption { width: 120px; }
+        .control { position: relative; width: 400px; height: 22px; }
+        /* The real input is one pixel, under the box that the page draws. */
+        .tiny { position: absolute; left: 6px; top: 6px; width: 1px; height: 1px; margin: 0; }
+        .box { position: absolute; top: 0; width: 16px; height: 16px; border: 1px solid #555; cursor: pointer; }
+        .box.first { left: 0; }
+        .box.second { left: 30px; }
+        .tiny:checked ~ .box { background: #1589ee; }
+    </style>
+    <script>
+    // Each checkbox here is a one-pixel input under a box that is a <label for>. The driver
+    // refuses a click on the input, because the box would receive it.
+    // The status lines never repeat a field's text, so that text matches one element only.
+    let lateChanges = 0;
+    function say(what) { document.getElementById("log").textContent = "Last change: " + what; }
+    document.addEventListener("DOMContentLoaded", () => {
+        ["urgent", "follow", "plain"].forEach(id => {
+            document.getElementById(id).addEventListener(
+                "change", e => say(id + "=" + (e.target.checked ? "on" : "off")));
+        });
+        // The caption of "urgent" cancels its click, as some form frameworks do.
+        document.getElementById("urgent-caption").addEventListener("click", e => e.preventDefault());
+        // "late" keeps its state in the page's own code: a click on either box is cancelled, and
+        // the input is set 200 ms later.
+        const late = document.getElementById("late");
+        document.querySelectorAll('label[for="late"]').forEach(label => {
+            label.addEventListener("click", e => {
+                e.preventDefault();
+                setTimeout(() => {
+                    late.checked = !late.checked;
+                    lateChanges += 1;
+                    say("late=" + (late.checked ? "on" : "off"));
+                    document.getElementById("count").textContent = "Changes of the slow one: " + lateChanges;
+                }, 200);
+            });
+        });
+    });
+    </script>
+</head>
+<body>
+    <h1>Checkboxes with several labels</h1>
+
+    <div class="field">
+        <label for="urgent" class="caption" id="urgent-caption">Urgent</label>
+        <div class="control">
+            <input type="checkbox" id="urgent" class="tiny"><label for="urgent" class="box first"></label>
+        </div>
+    </div>
+
+    <div class="field">
+        <span class="caption">Follow up</span>
+        <div class="control">
+            <input type="checkbox" id="follow" class="tiny"><label for="follow" class="box first"></label>
+        </div>
+    </div>
+
+    <div class="field">
+        <span class="caption">Slow box</span>
+        <div class="control">
+            <input type="checkbox" id="late" class="tiny"><label for="late" class="box first"></label><label for="late" class="box second"></label>
+        </div>
+    </div>
+
+    <div class="field">
+        <input type="checkbox" id="plain"><label for="plain">Remember me</label>
+    </div>
+
+    <div id="log">Last change: (none)</div>
+    <div id="count">Changes of the slow one: 0</div>
+</body>
+</html>

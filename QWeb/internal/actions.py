@@ -322,6 +322,69 @@ def _is_visually_hidden(checkbox_element: WebElement) -> bool:
         return False
 
 
+# How long a checkbox gets to show its new state after a click on something
+# other than the input, before the next element is clicked. A component that
+# keeps the state itself updates the input when it draws, after the click has
+# returned. A second click on a box that was about to change turns it back.
+_STATE_WAIT_S = 0.4
+
+
+def _labels_nearest_first(checkbox_element: WebElement) -> list[WebElement]:
+    """The labels of a checkbox input, the nearest first.
+
+    One input can have several labels. A form can give it a caption, which
+    does nothing or cancels the click, and beside the input the box a user
+    clicks. The order is: a label that wraps the input, then the labels in the
+    input's parent, then the others, each group in page order.
+    """
+    js = """
+        var el = arguments[0];
+        var labels = Array.prototype.slice.call(el.labels || []);
+        var rank = function (label) {
+            if (label.contains(el)) { return 0; }
+            return label.parentElement === el.parentElement ? 1 : 2;
+        };
+        return labels.sort(function (a, b) { return rank(a) - rank(b); });
+        """
+    try:
+        return javascript.execute_javascript(js, checkbox_element) or []
+    except WebDriverException:
+        return []
+
+
+def _state_reached(checkbox_element: WebElement, value: bool) -> bool:
+    """Is the checkbox in the wanted state, at the latest after _STATE_WAIT_S."""
+    end = time.time() + _STATE_WAIT_S
+    while True:
+        try:
+            if checkbox.is_checked(checkbox_element) == value:
+                return True
+        except WebDriverException:
+            pass
+        if time.time() >= end:
+            return False
+        time.sleep(0.05)
+
+
+def _click_labels(checkbox_element: WebElement, value: bool, after_click: bool = False) -> bool:
+    """Click the labels of the input in turn until it is in the wanted state.
+
+    after_click: something was clicked just before. Give that click its time
+    first, and click no label when it has set the state.
+    """
+    if after_click and _state_reached(checkbox_element, value):
+        return True
+    for label in _labels_nearest_first(checkbox_element):
+        try:
+            label.click()
+        except WebDriverException as e:
+            logger.debug(str(e))
+            continue
+        if _state_reached(checkbox_element, value):
+            return True
+    return False
+
+
 @decorators.timeout_decorator_for_actions
 def checkbox_set(  # pylint: disable=unused-argument
     checkbox_element: WebElement, locator_element: WebElement, value: bool, **kwargs: Any
@@ -332,11 +395,16 @@ def checkbox_set(  # pylint: disable=unused-argument
         except WebDriverException:
             if locator_element:
                 locator_element.click()
+                # The locator can be a text that is not what a user clicks, or
+                # a caption that cancels the click.
+                _click_labels(checkbox_element, value, after_click=True)
             else:
                 parent_elem = checkbox_element.find_element(By.XPATH, "..")
                 if parent_elem.tag_name.lower() == "label":
                     parent_elem.click()
-                elif _is_visually_hidden(checkbox_element):
+                elif not _click_labels(checkbox_element, value) and _is_visually_hidden(
+                    checkbox_element
+                ):
                     # The box the user sees is drawn beside the input, and the
                     # element that wraps both is what a user clicks. Clicking it
                     # is a real click, which the page's own code receives.
