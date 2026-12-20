@@ -57,8 +57,8 @@ It works by timing, as the click rule does.
   Text typed right after the load is lost there with this change and without it.
 - **A request that starts after the window is missed,** as after a click.
 
-`monitor_page_load_setting` closes both where the browser allows it. This branch is the part that needs
-nothing from the browser.
+A verify after `GoTo` covers both, as it does today. (`monitor_page_load_setting` closed both on Chrome and
+Edge. It is withdrawn.)
 
 ## Reproduce
 

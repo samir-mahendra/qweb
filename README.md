@@ -3,9 +3,9 @@
 This branch holds no code. It lists the changes I would like to offer to QWeb, one branch each, and has
 one page per branch that says what the change does and why I want it.
 
-One of these is a pull request: `monitor_sync_xhr_pending`, which you said can be taken, is
-[#239](https://github.com/qentinelqi/qweb/pull/239). For the others I would rather hear first which ones
-you want, and which you do not like, and open only those.
+`monitor_sync_xhr_pending` is merged ([#239](https://github.com/qentinelqi/qweb/pull/239)). For the others
+I would rather hear first which ones you want, and which you do not like, and open pull requests only for
+those.
 
 ## How to read this
 
@@ -27,17 +27,22 @@ cd test && python -m robot -v BROWSER:chrome -s <its suite name> acceptance
 
 ## Wave 1: the wait before a keyword
 
-Changes to the `enhanced` wait. I rewrote this section after your answer on the wait and your branch
-`improve_waits_on_click_click_click_pattern`. Five branches are offered now. Two older ones are replaced
-and stay on the fork as I sent them.
+Changes to the `enhanced` wait, as they stand after your two answers on the wait. One is merged. You said
+yes to three, which sit on your branch `improve_waits_on_click_click_click_pattern`. One is withdrawn. Two
+older ones are replaced. The withdrawn and replaced ones stay on the fork as I sent them.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
-| 4 | [`monitor_sync_xhr_pending`](wave1-monitor_sync_xhr_pending.md) | A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
+| 4 | [`monitor_sync_xhr_pending`](wave1-monitor_sync_xhr_pending.md) | **Merged, #239.** A synchronous `XMLHttpRequest` is no longer counted. Today it is counted after `send()` has returned, so it is never uncounted, `pending` stays at 1, and every later keyword waits out `XHRTimeout`. | |
 | 4 | [`click_mark_alert_guard`](wave1-click_mark_alert_guard.md) | On your click branch the click mark is not written while an alert is open. Without it a click that opens an alert loses the alert, and 12 tests of your acceptance suite fail. | your branch `improve_waits_on_click_click_click_pattern` |
 | 4 | [`click_rule_test_page`](wave1-click_rule_test_page.md) | A test page and three tests for your click rule. No change to QWeb's code. | your branch `improve_waits_on_click_click_click_pattern` |
 | 4 | [`first_wait_after_load`](wave1-first_wait_after_load.md) | The first wait on a document is watched like the wait after a click, so the first keyword after a load waits for requests that start a moment later. Seven lines, the same in every browser. It works by timing. | your branch `improve_waits_on_click_click_click_pattern` |
-| 4 | [`monitor_page_load_setting`](wave1-monitor_page_load_setting.md) | A setting, `MonitorPageLoad`, off by default. With it on, Chrome and Edge install the request monitor when a document starts, so the first keyword after a load waits for every request of the load. | `monitor_sync_xhr_pending` |
+
+Withdrawn:
+
+| Item | Branch | Why |
+|---|---|---|
+| 4 | [`monitor_page_load_setting`](wave1-monitor_page_load_setting.md) | A setting, `MonitorPageLoad`, that installed the request monitor at document start on Chrome and Edge. You chose `first_wait_after_load` with a verify after `GoTo`, and no new setting. |
 
 Replaced:
 
@@ -65,22 +70,25 @@ Nothing changes on a page where the keyword works today.
 ## Wave 3: changes in behaviour
 
 These are the ones from my letter of 24 November. Each changes what a keyword does on some pages, so
-each page says exactly where. The three `TypeText` branches are on the fork. I am still building the
-others, so their names are not links yet.
+each page says exactly where. A name that is a link is on the fork. The others are not built yet.
 
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
 | 8 | [`typetext_clear_input_event`](wave3-typetext_clear_input_event.md) | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
 | 8 | [`typetext_reclear_on_focus`](wave3-typetext_reclear_on_focus.md) | `TypeText` clears a second time when the field has put its old value back on focus. A field outside a shadow tree that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
 | 8 | [`typetext_range_input`](wave3-typetext_range_input.md) | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
-| 2 | `checkbox_hidden_native_input` | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible, also inside shadow roots. | |
-| 10 | `checkbox_label_sequence` | The checkbox sequence clicks every label of the input, the nearest first, and waits a moment for the state before the next step. A disabled checkbox is left alone. | |
-| 16 | `scrollto_shadow_scroller` | `ScrollTo` finds the scrolling container through shadow hosts, and waits for rendering to go quiet between steps in place of the fixed 0.5 s. | |
-| 16 | `scrollto_step_and_attribute` | `ScrollTo` steps by 0.8 of the container's height by default, and the container can be named by an attribute value with `tag=`. | `scrollto_shadow_scroller` |
+| 2 | [`checkbox_hidden_native_input`](wave3-checkbox_hidden_native_input.md) | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible. Today it ticks the nearest visible checkbox and passes. | |
+| 10 | [`checkbox_label_sequence`](wave3-checkbox_label_sequence.md) | When the driver refuses a click on the input, the labels of the input are clicked, the nearest first, with a moment for the state after each. An input that accepts the click is handled as before. | |
+| 16 | [`scrollto_shadow_scroller`](wave3-scrollto_shadow_scroller.md) | `ScrollTo` finds the scroll container when the locator text is inside a shadow root and the container is outside it. One line. | |
 | 16 | `scroll_by_pixels` | `Scroll` takes `amount=<pixels>`, as a named argument only, so existing calls keep their meaning. | |
 | 13 | `doubleclick_centered` | `doubleclick=True` scrolls its element to the middle of the view first, so the double-click cannot land on a docked footer. | |
 | 13 | `dragmode_webdriver` | A setting `DragMode webdriver`: `DragDrop` with WebDriver pointer actions in place of the real mouse. The default is unchanged. | |
 | 17 | `frames_in_page_order` | Matches from the page and its visible frames are merged in reading order, and a numeric `anchor` counts across them. | |
+
+Withdrawn from item 16 on 16 December, after I measured them on a test page:
+
+- **My own wait between two `ScrollTo` steps.** It is faster than the fixed 0.5 s and not more reliable.
+- **The default step of 0.8 of the container's height.** A script that passes `scroll_length` does not need it, and my recorder can write that argument.
 
 ## Wave 4: still being checked
 

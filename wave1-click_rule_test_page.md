@@ -27,8 +27,8 @@ Your commit has no test. These three tests say what the rule is for and what it 
   `ClickText  New`. Without the rule the second click lands on the "New" of the list that is about to go.
 - **A click that asks for nothing costs the next keyword little.** The click and a `VerifyText` must take
   under 1.5 s together.
-- **The click that focuses a field for typing starts no wait.** Three `TypeText` keywords with
-  `ClickToFocus True` must take under 0.6 s together.
+- **The click that focuses a field for typing starts no wait.** With `ClickToFocus True`, two `TypeText`
+  keywords must leave the click mark (`window.__xhrMon.watchUntil`) as the last `ClickText` set it.
 
 ## What does not change
 
@@ -52,7 +52,8 @@ The app listens on port 5011.
 
 ## Tests
 
-- `xhr_click.robot`, 3 tests, as above. On your branch a click that asks for nothing made the next
+- `xhr_click.robot`, 3 tests, as above: 3 of 3 on Chrome 157, Firefox 140 and Edge 159, alone and at
+  the end of the whole suite in one process. On your branch a click that asks for nothing made the next
   keyword take 0.28 to 0.37 s; on `master` 0.05 to 0.06 s.
 - The limit of the rule, measured on this page with other delays in place of the 150 ms: with `RenderWait` at 200 ms a
   request that starts 150 ms after the click is caught (3 of 3) and one that starts 250 ms after it or

@@ -16,11 +16,11 @@ the covering element.
 Click intercepted: <div id="cover" class="glass"> would receive it, not the target. Using a script click instead.
 ```
 
-The element is taken from the driver's own message ("Other element would receive the click: ..."), cut
-to its opening tag. When the message names none, the warning says "another element". With
+The element is taken from the driver's own message, cut to its opening tag. Chrome and Edge write
+"Other element would receive the click: ...", Firefox writes "because another element ... obscures it". When the message names none, the warning says "another element". With
 `js_click=False` the last sentence is "No click was made."
 
-The code change is 21 lines in `QWeb/internal/actions.py`. The click behaviour is not touched.
+The code change is 25 lines in `QWeb/internal/actions.py`. The click behaviour is not touched.
 
 ## Why
 
@@ -68,10 +68,12 @@ cd test && python -m robot -v BROWSER:chrome -s covered_click acceptance
 
 ## Tests
 
-- Unit: `test/unit/test_covered_click.py`, 5 new tests. On `master` 3 of them fail. The unit suite is
-  141 of 141.
+- Unit: `test/unit/test_covered_click.py`, 6 new tests. On `master` 4 of them fail. The unit suite is
+  142 of 142.
 - Acceptance: `covered_click.robot`, 3 new tests, as above. They read the real message of the driver, so
-  they also guard the wording that the warning is cut from.
+  they also guard the wording that the warning is cut from. 3 of 3 on Chrome 157, Firefox 140 and
+  Edge 159. On Safari QWeb always clicks by script, so the driver refuses nothing there: the two tests
+  of a covered click carry `PROBLEM_IN_SAFARI`.
 - Whole acceptance suite (macOS, Chrome 157, headed, the tag exclusions of the macOS job): 514 of 514. On `master`: 511 of 511.
 - `mypy`, `ruff check`, `flake8` and `pylint` on `QWeb`: the same output as on `master` (Python 3.11,
   the versions of `requirements_test.txt`).

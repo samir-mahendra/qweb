@@ -1,5 +1,8 @@
 # `monitor_page_load_setting`
 
+> **Withdrawn on 17 December 2026.** You chose `first_wait_after_load` with a verify after `GoTo`, and no new
+> setting. The branch and this page stay as I sent them.
+
 A setting, `MonitorPageLoad`, off by default. With it on, Chrome and Edge install the request monitor
 when a document starts, so the first keyword after a load waits for the requests of the load.
 
