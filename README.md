@@ -71,7 +71,7 @@ others, so their names are not links yet.
 | Item | Branch | What it does | Needs |
 |---|---|---|---|
 | 8 | [`typetext_clear_input_event`](wave3-typetext_clear_input_event.md) | `TypeText` announces its clear with an `input` event, so a field that keeps its own copy of the value learns that it was cleared. | |
-| 8 | [`typetext_reclear_on_focus`](wave3-typetext_reclear_on_focus.md) | `TypeText` clears a second time when the field has put its old value back on focus. A field that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
+| 8 | [`typetext_reclear_on_focus`](wave3-typetext_reclear_on_focus.md) | `TypeText` clears a second time when the field has put its old value back on focus. A field outside a shadow tree that keeps the clear gets nothing extra. | `typetext_clear_input_event` |
 | 8 | [`typetext_range_input`](wave3-typetext_range_input.md) | `TypeText` on a range input sets the value and sends `input` and `change`. Keys cannot set a slider. | |
 | 2 | `checkbox_hidden_native_input` | `ClickCheckbox <text>` finds a native checkbox that is hidden while the box drawn for it is visible, also inside shadow roots. | |
 | 10 | `checkbox_label_sequence` | The checkbox sequence clicks every label of the input, the nearest first, and waits a moment for the state before the next step. A disabled checkbox is left alone. | |
